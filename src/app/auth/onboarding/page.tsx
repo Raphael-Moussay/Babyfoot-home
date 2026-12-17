@@ -72,7 +72,7 @@ function OnboardingClient(): JSX.Element {
 
     const trimmedDisplayName: string = displayName.trim()
     if (!trimmedDisplayName) {
-      setValidationError('Veuillez saisir un prénom ou pseudo.')
+      setValidationError('Saisissez un prénom ou pseudo')
       return
     }
 
@@ -91,7 +91,7 @@ function OnboardingClient(): JSX.Element {
 
     if (updateError) {
       setIsSubmitting(false)
-      setValidationError('Impossible de mettre à jour le pseudo.')
+      setValidationError('Impossible de mettre à jour le pseudo')
       return
     }
 
@@ -100,38 +100,34 @@ function OnboardingClient(): JSX.Element {
   }
 
   return (
-    <div className="min-h-screen flex items-center justify-center p-4">
-      <div className="panel rounded-3xl p-7 sm:p-9 w-full max-w-md shadow-2xl animate-pop">
-        <div className="flex items-center justify-between border-b border-white/10 pb-4 mb-6">
-          <div>
-            <h1 className="app-title text-xl sm:text-2xl text-white">Profil Joueur</h1>
-            <p className="mt-1 text-xs text-slate-400">
-              Identité affichée sur le tableau de score
-            </p>
-          </div>
-          <div className="rounded-xl bg-emerald-500/10 border border-emerald-500/25 px-3 py-1.5 text-xs font-display font-bold uppercase tracking-widest text-emerald-400">
-            Nouveau
-          </div>
+    <div className="min-h-screen flex items-center justify-center px-4 py-8">
+      <div className="surface-card p-6 sm:p-8 w-full max-w-md space-y-6 animate-enter">
+        <div className="border-b border-[#efe9de]/[0.08] pb-4">
+          <h1 className="text-2xl font-medium tracking-[-0.02em] text-[#efe9de]">
+            Profil joueur
+          </h1>
+          <p className="mt-1 text-sm text-[#aaa398]">
+            Identité affichée dans le classement et sur les feuilles de match
+          </p>
         </div>
 
         <form onSubmit={handleFormSubmit} className="space-y-5">
-          <div>
-            <div className="step-tag">Pseudo / Prénom</div>
-            <label className="mt-2 block text-xs uppercase tracking-wider font-semibold text-slate-400 mb-2">
-              Nom du participant
+          <div className="space-y-2">
+            <label className="block text-sm font-medium text-[#efe9de]">
+              Prénom ou pseudo
             </label>
             <input
               type="text"
               value={displayName}
               onChange={(event) => setDisplayName(event.target.value)}
-              className="input text-lg tracking-wider"
+              className="field-input text-base"
               placeholder="Votre prénom ou pseudo"
               autoComplete="given-name"
             />
           </div>
 
           {validationError && (
-            <div className="p-3 rounded-xl bg-rose-500/10 border border-rose-500/25 text-rose-300 text-xs font-display font-bold uppercase tracking-wider">
+            <div className="p-3 rounded-lg bg-[#e05a4f]/10 border border-[#e05a4f]/25 text-[#e05a4f] text-sm">
               {validationError}
             </div>
           )}
@@ -139,9 +135,9 @@ function OnboardingClient(): JSX.Element {
           <button
             type="submit"
             disabled={isSubmitting}
-            className="w-full rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-400 px-4 py-4 text-base font-display font-bold uppercase tracking-wider text-slate-950 shadow-lg shadow-emerald-500/20 hover:brightness-110 active:scale-[0.99] transition-all disabled:opacity-50"
+            className="btn-primary w-full h-11"
           >
-            {isSubmitting ? 'Enregistrement...' : 'Valider et Continuer'}
+            {isSubmitting ? 'Enregistrement' : 'Valider et continuer'}
           </button>
         </form>
       </div>

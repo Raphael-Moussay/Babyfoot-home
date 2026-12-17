@@ -3,7 +3,7 @@ import { Navbar } from '@/components/layout/Navbar'
 import { notFound } from 'next/navigation'
 import Image from 'next/image'
 import { formatDate, eloDeltaColor, eloDeltaLabel } from '@/lib/utils'
-import { TrendingUp, TrendingDown } from 'lucide-react'
+import { Flag, Flame, TrendingDown, TrendingUp } from 'lucide-react'
 import type { Player, PlayerStats } from '@/types'
 
 /** Default initial ELO rating when no player_stats row exists yet. */
@@ -19,10 +19,13 @@ const PERCENTAGE_MULTIPLIER = 100
 const DEFAULT_ZERO_STAT = 0
 
 /** Profile header avatar dimension in pixels. */
-const PROFILE_AVATAR_SIZE_PX = 76
+const PROFILE_AVATAR_SIZE_PX = 72
 
-/** Icon size in pixels for streak indicator arrows. */
-const STREAK_ICON_SIZE_PX = 16
+/** Standard icon size in pixels across profile stat badges. */
+const PROFILE_ICON_SIZE_PX = 16
+
+/** Standard icon stroke width across profile stat badges. */
+const PROFILE_ICON_STROKE = 1.5
 
 /**
  * Route parameters for the PlayerProfilePage component.
@@ -111,97 +114,99 @@ export default async function PlayerProfilePage({
     {
       label: 'Victoires',
       value: playerStats?.wins ?? DEFAULT_ZERO_STAT,
-      colorClass: 'text-emerald-400',
+      colorClass: 'text-[#4cc38a]',
     },
     {
       label: 'Défaites',
       value: playerStats?.losses ?? DEFAULT_ZERO_STAT,
-      colorClass: 'text-rose-400',
+      colorClass: 'text-[#e05a4f]',
     },
     {
-      label: 'Win Rate',
+      label: 'Taux de victoire',
       value: `${winRatePercent}%`,
-      colorClass: 'text-teal-300',
+      colorClass: 'text-[#efe9de]',
     },
     {
-      label: 'Goal Average',
+      label: 'Diff. buts',
       value: goalAverage > DEFAULT_ZERO_STAT ? `+${goalAverage}` : goalAverage,
-      colorClass: goalAverage >= DEFAULT_ZERO_STAT ? 'text-emerald-400' : 'text-rose-400',
+      colorClass:
+        goalAverage > DEFAULT_ZERO_STAT
+          ? 'text-[#4cc38a]'
+          : goalAverage < DEFAULT_ZERO_STAT
+            ? 'text-[#e05a4f]'
+            : 'text-[#aaa398]',
     },
   ]
 
   return (
     <div className="min-h-screen">
       <Navbar />
-      <main className="max-w-3xl mx-auto p-3 sm:p-6 space-y-4 sm:space-y-5">
+      <main className="max-w-3xl mx-auto px-4 sm:px-6 py-6 space-y-5">
         {/* Profile Header Panel */}
-        <div className="panel rounded-3xl p-4 sm:p-8 shadow-2xl flex flex-col sm:flex-row sm:items-center justify-between gap-4 sm:gap-6">
-          <div className="flex items-center gap-3.5 sm:gap-5 min-w-0">
+        <div className="surface-card p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-5">
+          <div className="flex items-center gap-4 min-w-0">
             {player.avatar_url ? (
               <Image
                 src={player.avatar_url}
                 alt={player.display_name}
                 width={PROFILE_AVATAR_SIZE_PX}
                 height={PROFILE_AVATAR_SIZE_PX}
-                className="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl border-2 border-emerald-500/40 shrink-0"
+                className="w-16 h-16 sm:w-18 sm:h-18 rounded-xl border border-[#efe9de]/10 shrink-0"
               />
             ) : (
-              <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl bg-emerald-500/10 border-2 border-emerald-500/35 flex items-center justify-center font-display font-black text-3xl sm:text-4xl text-emerald-400 shrink-0">
+              <div className="w-16 h-16 rounded-xl bg-[#262421] border border-[#efe9de]/10 flex items-center justify-center font-mono text-2xl font-medium text-[#efe9de] shrink-0">
                 {player.display_name[0]}
               </div>
             )}
 
-            <div className="min-w-0">
-              <div className="step-tag mb-1.5">Profil Joueur</div>
+            <div className="min-w-0 space-y-1">
               <div className="flex items-center gap-2 min-w-0">
-                <h1 className="app-title text-xl sm:text-3xl text-white truncate">
+                <h1 className="text-2xl sm:text-3xl font-medium tracking-[-0.02em] text-[#efe9de] truncate">
                   {player.display_name}
                 </h1>
                 {playerStats?.last_3_wins && (
-                  <span className="text-xl sm:text-2xl animate-flame shrink-0" title="En série de victoires">
-                    🔥
+                  <span
+                    className="inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-xs font-mono bg-[#4cc38a]/10 text-[#4cc38a] border border-[#4cc38a]/25 shrink-0"
+                    title="3 victoires consécutives"
+                  >
+                    <Flame size={12} strokeWidth={PROFILE_ICON_STROKE} />
+                    <span>3 victoires</span>
                   </span>
                 )}
               </div>
-              <div className="mt-1.5 sm:mt-2 flex items-baseline gap-2">
-                <span className="score-value font-black text-3xl sm:text-5xl text-amber-300">
+              <div className="flex items-baseline gap-2">
+                <span className="tabular-score font-medium text-3xl text-[#efe9de]">
                   {playerStats?.elo ?? DEFAULT_INITIAL_ELO}
                 </span>
-                <span className="font-display text-xs uppercase tracking-widest text-emerald-400 font-bold">
-                  ELO Rating
-                </span>
+                <span className="text-xs font-mono text-[#8a847a]">ELO</span>
               </div>
             </div>
           </div>
 
-          <div className="score-card px-4 sm:px-5 py-3 sm:py-3.5 flex sm:block items-center justify-between w-full sm:w-auto text-left sm:text-right self-start sm:self-center">
-            <div className="text-[11px] font-display uppercase tracking-widest text-slate-400 sm:mb-1">
-              Série Actuelle
-            </div>
+          <div className="rounded-xl bg-[#12110f] border border-[#efe9de]/[0.08] px-4 py-3 flex sm:block items-center justify-between w-full sm:w-auto text-left sm:text-right shrink-0">
+            <div className="text-xs text-[#8a847a] sm:mb-1">Série actuelle</div>
             {currentStreak > DEFAULT_ZERO_STAT ? (
-              <div className="inline-flex items-center gap-1.5 bg-emerald-500/10 text-emerald-300 px-3 py-1 rounded-xl border border-emerald-500/25 font-display font-bold">
-                <TrendingUp size={STREAK_ICON_SIZE_PX} />
-                <span>{currentStreak}W</span>
+              <div className="inline-flex items-center gap-1.5 text-[#4cc38a] font-mono text-sm font-medium tabular-score">
+                <TrendingUp size={PROFILE_ICON_SIZE_PX} strokeWidth={PROFILE_ICON_STROKE} />
+                <span>{currentStreak}V</span>
               </div>
             ) : currentStreak < DEFAULT_ZERO_STAT ? (
-              <div className="inline-flex items-center gap-1.5 bg-rose-500/10 text-rose-300 px-3 py-1 rounded-xl border border-rose-500/25 font-display font-bold">
-                <TrendingDown size={STREAK_ICON_SIZE_PX} />
-                <span>{Math.abs(currentStreak)}L</span>
+              <div className="inline-flex items-center gap-1.5 text-[#e05a4f] font-mono text-sm font-medium tabular-score">
+                <TrendingDown size={PROFILE_ICON_SIZE_PX} strokeWidth={PROFILE_ICON_STROKE} />
+                <span>{Math.abs(currentStreak)}D</span>
               </div>
             ) : (
-              <span className="font-display font-bold text-slate-500">—</span>
+              <span className="font-mono text-sm text-[#8a847a]">—</span>
             )}
           </div>
         </div>
 
         {/* Summary Stats Grid */}
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-2.5 sm:gap-3">
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
           {summaryStatCards.map((statCard: ProfileStatCardItem) => (
-            <div key={statCard.label} className="score-card text-center py-3.5 sm:py-4 px-2.5 sm:px-3">
-              <div className="text-[11px] font-display uppercase tracking-widest text-slate-400">
-                {statCard.label}
-              </div>
-              <div className={`mt-1.5 score-value text-2xl sm:text-3xl font-black ${statCard.colorClass}`}>
+            <div key={statCard.label} className="surface-card p-4 space-y-2">
+              <div className="text-xs text-[#8a847a]">{statCard.label}</div>
+              <div className={`tabular-score text-2xl sm:text-3xl font-medium ${statCard.colorClass}`}>
                 {statCard.value}
               </div>
             </div>
@@ -210,32 +215,34 @@ export default async function PlayerProfilePage({
 
         {/* Fanny Statistics Panel */}
         {(fannyGivenCount > DEFAULT_ZERO_STAT || fannyTakenCount > DEFAULT_ZERO_STAT) && (
-          <div className="panel rounded-3xl p-4 sm:p-6 shadow-2xl">
-            <div className="flex items-center justify-between mb-3 sm:mb-4">
-              <div className="step-tag">Bilan des Fanny (10-0)</div>
-              <span className="text-lg">🏳️</span>
+          <div className="surface-card p-5 sm:p-6 space-y-4">
+            <div className="flex items-center justify-between">
+              <h2 className="text-sm font-medium text-[#efe9de]">Bilan des Fanny</h2>
+              <span className="text-xs font-mono text-[#8a847a]">10-0</span>
             </div>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
-              <div className="p-4 rounded-2xl bg-amber-500/5 border border-amber-500/20 flex items-center justify-between">
-                <div>
-                  <div className="font-display font-bold text-amber-300 text-xs uppercase tracking-wider">
-                    🎯 Fanny Infligées
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div className="p-4 rounded-xl bg-[#12110f] border border-[#efe9de]/[0.08] flex items-center justify-between">
+                <div className="space-y-0.5">
+                  <div className="flex items-center gap-2 text-sm font-medium text-[#d4a24c]">
+                    <Flag size={PROFILE_ICON_SIZE_PX} strokeWidth={PROFILE_ICON_STROKE} />
+                    <span>Fanny infligées</span>
                   </div>
-                  <div className="text-xs text-slate-400 mt-0.5">Victoires 10 à 0</div>
+                  <div className="text-xs text-[#8a847a]">Victoires 10 à 0</div>
                 </div>
-                <div className="score-value font-black text-3xl text-amber-300">
+                <div className="tabular-score font-medium text-3xl text-[#d4a24c]">
                   {fannyGivenCount}
                 </div>
               </div>
 
-              <div className="p-4 rounded-2xl bg-rose-500/5 border border-rose-500/20 flex items-center justify-between">
-                <div>
-                  <div className="font-display font-bold text-rose-300 text-xs uppercase tracking-wider">
-                    🤡 Fanny Subies
+              <div className="p-4 rounded-xl bg-[#12110f] border border-[#efe9de]/[0.08] flex items-center justify-between">
+                <div className="space-y-0.5">
+                  <div className="flex items-center gap-2 text-sm font-medium text-[#e05a4f]">
+                    <Flag size={PROFILE_ICON_SIZE_PX} strokeWidth={PROFILE_ICON_STROKE} />
+                    <span>Fanny subies</span>
                   </div>
-                  <div className="text-xs text-slate-400 mt-0.5">Défaites 0 à 10</div>
+                  <div className="text-xs text-[#8a847a]">Défaites 0 à 10</div>
                 </div>
-                <div className="score-value font-black text-3xl text-rose-400">
+                <div className="tabular-score font-medium text-3xl text-[#e05a4f]">
                   {fannyTakenCount}
                 </div>
               </div>
@@ -245,10 +252,10 @@ export default async function PlayerProfilePage({
 
         {/* Recent ELO History Panel */}
         {recentHistoryList.length > DEFAULT_ZERO_STAT && (
-          <div className="panel rounded-3xl p-4 sm:p-6 shadow-2xl">
-            <div className="flex items-center justify-between mb-4">
-              <div className="step-tag">Historique ELO Récent</div>
-              <span className="text-xs font-display uppercase tracking-wider text-slate-400">
+          <div className="surface-card p-5 sm:p-6 space-y-4">
+            <div className="flex items-center justify-between">
+              <h2 className="text-sm font-medium text-[#efe9de]">Historique ELO récent</h2>
+              <span className="text-xs font-mono text-[#8a847a]">
                 {recentHistoryList.length} derniers matchs
               </span>
             </div>
@@ -257,17 +264,17 @@ export default async function PlayerProfilePage({
               {recentHistoryList.map((historyEntry: ProfileEloHistoryItem) => (
                 <div
                   key={historyEntry.id}
-                  className="history-row flex items-center justify-between gap-2"
+                  className="surface-row px-4 py-3 flex items-center justify-between gap-3"
                 >
-                  <div className="history-time">
+                  <div className="text-xs font-mono text-[#8a847a] tabular-score">
                     {formatDate(historyEntry.matches?.created_at ?? historyEntry.created_at)}
                   </div>
-                  <div className="flex items-center gap-2 sm:gap-3 text-xs sm:text-sm font-display score-value">
-                    <span className="text-slate-500">{historyEntry.elo_before}</span>
-                    <span className="text-slate-600">→</span>
-                    <span className="font-bold text-slate-200">{historyEntry.elo_after}</span>
+                  <div className="flex items-center gap-2 sm:gap-3 text-sm tabular-score">
+                    <span className="text-[#8a847a]">{historyEntry.elo_before}</span>
+                    <span className="text-[#8a847a]">→</span>
+                    <span className="font-medium text-[#efe9de]">{historyEntry.elo_after}</span>
                     <span
-                      className={`font-black w-10 sm:w-12 text-right ${eloDeltaColor(
+                      className={`font-medium w-12 text-right ${eloDeltaColor(
                         historyEntry.delta
                       )}`}
                     >

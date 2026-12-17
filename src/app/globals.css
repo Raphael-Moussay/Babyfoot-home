@@ -3,19 +3,19 @@
 @tailwind utilities;
 
 :root {
-  --bg-main: #090b10;
-  --bg-card: rgba(17, 20, 28, 0.85);
-  --bg-card-hover: rgba(23, 28, 38, 0.95);
-  --bg-sticky: rgba(14, 17, 24, 0.96);
-  --border-subtle: rgba(255, 255, 255, 0.08);
-  --border-active: rgba(16, 185, 129, 0.4);
-  --accent-emerald: #10b981;
-  --accent-amber: #f59e0b;
-  --accent-cyan: #06b6d4;
-  --accent-rose: #f43f5e;
-  --text-primary: #f8fafc;
-  --text-muted: #94a3b8;
-  --text-dim: #64748b;
+  --bg-deep: #12110f;
+  --bg-page: #161513;
+  --bg-card: #1c1a18;
+  --bg-raised: #262421;
+  --border-hairline: rgba(239, 233, 222, 0.08);
+  --border-strong: rgba(239, 233, 222, 0.14);
+  --text-primary: #efe9de;
+  --text-secondary: #aaa398;
+  --text-muted: #8a847a;
+  --accent-felt: #4cc38a;
+  --accent-terracotta: #e05a4f;
+  --accent-brass: #d4a24c;
+  --ease-craft: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 @layer base {
@@ -24,20 +24,14 @@
   }
 
   body {
-    font-family: var(--font-body), "Plus Jakarta Sans", system-ui, sans-serif;
-    background-color: var(--bg-main);
+    font-family: var(--font-sans), system-ui, sans-serif;
+    background-color: var(--bg-page);
     color: var(--text-primary);
-    background-image:
-      radial-gradient(circle at 50% 0%, rgba(16, 185, 129, 0.08) 0%, transparent 60%),
-      linear-gradient(rgba(255, 255, 255, 0.015) 1px, transparent 1px),
-      linear-gradient(90deg, rgba(255, 255, 255, 0.015) 1px, transparent 1px);
-    background-size: 100% 100%, 24px 24px, 24px 24px;
-    background-attachment: fixed;
   }
 
   ::selection {
-    background: rgba(16, 185, 129, 0.3);
-    color: #6ee7b7;
+    background: rgba(76, 195, 138, 0.24);
+    color: var(--text-primary);
   }
 
   ::-webkit-scrollbar {
@@ -50,274 +44,94 @@
   }
 
   ::-webkit-scrollbar-thumb {
-    background: rgba(148, 163, 184, 0.2);
-    border-radius: 999px;
+    background: rgba(239, 233, 222, 0.16);
+    border-radius: 9999px;
   }
 
   ::-webkit-scrollbar-thumb:hover {
-    background: rgba(148, 163, 184, 0.35);
+    background: rgba(239, 233, 222, 0.28);
   }
 }
 
-.font-chakra {
-  font-family: var(--font-display), "Chakra Petch", monospace, sans-serif;
-}
-
-.app-title {
-  font-family: var(--font-display), "Chakra Petch", "Plus Jakarta Sans", sans-serif;
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-}
-
-.panel {
-  background: var(--bg-card);
-  border: 1px solid var(--border-subtle);
-  backdrop-filter: blur(12px);
-  box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.4);
-}
-
-.modal-panel {
-  background: linear-gradient(160deg, #161b24, #0f131a);
-  border: 1px solid var(--border-subtle);
-  box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.5);
-}
-
-.input-shell {
-  border: 1px solid var(--border-subtle);
-  background: rgba(10, 13, 18, 0.85);
-  font-family: var(--font-display), "Chakra Petch", monospace;
-  transition: all 0.15s ease;
-}
-
-.input-shell:focus {
-  outline: none;
-  border-color: var(--accent-emerald);
-  box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.15);
+.tabular-score {
+  font-family: var(--font-mono), ui-monospace, monospace;
+  font-variant-numeric: tabular-nums;
 }
 
 .board-scroll-container {
   overflow-x: auto;
   -webkit-overflow-scrolling: touch;
-  padding-bottom: 4px;
   scrollbar-width: thin;
-  scrollbar-color: rgba(148, 163, 184, 0.25) transparent;
-}
-
-.score-card {
-  border-radius: 16px;
-  padding: 12px 10px;
-  border: 1px solid var(--border-subtle);
-  background: rgba(17, 22, 31, 0.7);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05);
-}
-
-.player-initials {
-  font-family: var(--font-display), "Chakra Petch", sans-serif;
-  font-size: 15px;
-  font-weight: 700;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: #f1f5f9;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.score-value {
-  font-family: var(--font-display), "Chakra Petch", monospace;
-  font-variant-numeric: tabular-nums;
-  letter-spacing: -0.02em;
-}
-
-.number-pill {
-  text-align: center;
-  border-radius: 10px;
-  padding: 6px 10px;
-  font-family: var(--font-display), "Chakra Petch", monospace;
-  font-weight: 700;
-  text-transform: uppercase;
-  background: rgba(17, 24, 39, 0.85);
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  color: #e2e8f0;
-  font-size: 13px;
-  letter-spacing: 0.04em;
-}
-
-.step-tag {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 3px 8px;
-  border-radius: 6px;
-  background: rgba(255, 255, 255, 0.06);
-  border: 1px solid var(--border-subtle);
-  font-family: var(--font-display), "Chakra Petch", sans-serif;
-  font-size: 11px;
-  font-weight: 600;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: var(--text-muted);
-}
-
-.history-row {
-  padding: 10px 14px;
-  border-radius: 14px;
-  background: rgba(12, 16, 23, 0.7);
-  border: 1px solid var(--border-subtle);
-  transition: all 0.15s ease;
-}
-
-.history-time {
-  font-family: var(--font-display), "Chakra Petch", monospace;
-  font-size: 11px;
-  color: #64748b;
-  font-variant-numeric: tabular-nums;
-}
-
-.ranking-row {
-  padding: 12px 14px;
-  border-radius: 16px;
-  background: rgba(255, 255, 255, 0.03);
-  border: 1px solid rgba(255, 255, 255, 0.06);
-  transition: all 0.15s ease;
-}
-
-.ranking-row:hover {
-  background: rgba(255, 255, 255, 0.05);
-  border-color: rgba(16, 185, 129, 0.3);
-}
-
-.player-remove-btn {
-  flex-shrink: 0;
-  width: 42px;
-  height: 42px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border-radius: 14px;
-  background: rgba(244, 63, 94, 0.1);
-  border: 1px solid rgba(244, 63, 94, 0.2);
-  color: #fb7185;
-  font-size: 16px;
-  font-weight: 700;
-  cursor: pointer;
-  transition: all 0.15s ease;
-}
-
-.player-remove-btn:hover {
-  background: rgba(244, 63, 94, 0.2);
-  border-color: rgba(244, 63, 94, 0.4);
-}
-
-.player-remove-btn:active {
-  transform: scale(0.95);
+  scrollbar-color: rgba(239, 233, 222, 0.18) transparent;
 }
 
 @layer components {
-  .card {
-    @apply rounded-3xl;
-    background: var(--bg-card);
-    border: 1px solid var(--border-subtle);
-    backdrop-filter: blur(12px);
-    box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.4);
+  .surface-card {
+    @apply rounded-2xl bg-[#1c1a18] border border-[#efe9de]/[0.08];
+  }
+
+  .surface-raised {
+    @apply rounded-xl bg-[#262421] border border-[#efe9de]/[0.08];
+  }
+
+  .surface-row {
+    @apply rounded-lg bg-[#262421]/70 border border-[#efe9de]/[0.08];
   }
 
   .btn-primary {
-    @apply rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-400 px-5 py-3
-           font-display font-bold uppercase tracking-wider text-slate-950
-           shadow-lg shadow-emerald-500/20 hover:brightness-110 active:scale-[0.99]
-           transition-all duration-150 disabled:opacity-50 disabled:cursor-not-allowed;
+    @apply inline-flex items-center justify-center gap-2 rounded-lg bg-[#efe9de] text-[#12110f]
+           px-4 h-10 text-sm font-medium
+           shadow-[inset_0_1px_0_rgba(255,255,255,0.4)]
+           hover:bg-[#e5ded0] active:scale-[0.98]
+           focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4cc38a]/70
+           transition-[background-color,transform] duration-150 ease-craft
+           disabled:opacity-45 disabled:cursor-not-allowed;
   }
 
   .btn-secondary {
-    @apply rounded-xl bg-white/5 hover:bg-white/10 border border-white/10
-           px-4 py-2.5 font-display font-bold uppercase tracking-wider text-slate-200
-           hover:text-white active:scale-95 transition-all duration-150;
-  }
-
-  .btn-amber {
-    @apply rounded-xl bg-amber-400 px-3.5 py-2 text-xs font-display uppercase
-           font-bold text-slate-950 shadow-md shadow-amber-400/20
-           hover:brightness-110 active:scale-95 transition-all duration-150;
+    @apply inline-flex items-center justify-center gap-2 rounded-lg bg-[#262421] text-[#efe9de]
+           border border-[#efe9de]/[0.1] px-4 h-10 text-sm font-medium
+           shadow-[inset_0_1px_0_rgba(239,233,222,0.06)]
+           hover:bg-[#2e2b27] hover:border-[#efe9de]/[0.16] active:scale-[0.98]
+           focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4cc38a]/70
+           transition-[background-color,border-color,transform] duration-150 ease-craft
+           disabled:opacity-45 disabled:cursor-not-allowed;
   }
 
   .btn-ghost {
-    @apply rounded-xl bg-white/5 hover:bg-white/10 border border-white/10
-           px-3.5 py-2 text-xs font-display font-bold uppercase tracking-wider
-           text-slate-300 hover:text-white active:scale-95 transition-all duration-150;
+    @apply inline-flex items-center justify-center gap-2 rounded-lg px-3 h-8 text-sm font-normal
+           text-[#aaa398] hover:text-[#efe9de] hover:bg-[#262421] active:scale-[0.98]
+           focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4cc38a]/70
+           transition-[color,background-color,transform] duration-150 ease-craft
+           disabled:opacity-45 disabled:cursor-not-allowed;
   }
 
-  .input {
-    @apply rounded-2xl px-4 py-3 text-white placeholder-slate-500 w-full;
-    border: 1px solid var(--border-subtle);
-    background: rgba(10, 13, 18, 0.85);
-    font-family: var(--font-display), "Chakra Petch", sans-serif;
-    transition: all 0.15s ease;
+  .btn-danger {
+    @apply inline-flex items-center justify-center gap-2 rounded-lg px-3 h-8 text-sm font-medium
+           bg-[#e05a4f]/10 text-[#e05a4f] border border-[#e05a4f]/25
+           hover:bg-[#e05a4f]/15 hover:border-[#e05a4f]/40 active:scale-[0.98]
+           focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#e05a4f]/60
+           transition-[background-color,border-color,transform] duration-150 ease-craft
+           disabled:opacity-45 disabled:cursor-not-allowed;
   }
 
-  .input:focus {
-    outline: none;
-    border-color: var(--accent-emerald);
-    box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.15);
+  .field-input {
+    @apply w-full rounded-lg bg-[#12110f] border border-[#efe9de]/[0.1] px-3 h-10
+           text-sm text-[#efe9de] placeholder-[#8a847a]
+           focus-visible:outline-none focus-visible:border-[#4cc38a]/60 focus-visible:ring-2 focus-visible:ring-[#4cc38a]/25
+           transition-[border-color,box-shadow] duration-150 ease-craft;
   }
 
-  .select {
-    @apply rounded-2xl px-4 py-3 text-white w-full appearance-none cursor-pointer;
-    border: 1px solid var(--border-subtle);
-    background: rgba(10, 13, 18, 0.85);
-    font-family: var(--font-display), "Chakra Petch", sans-serif;
-    transition: all 0.15s ease;
+  .field-select {
+    @apply w-full rounded-lg bg-[#12110f] border border-[#efe9de]/[0.1] px-3 h-10
+           text-sm text-[#efe9de] cursor-pointer
+           focus-visible:outline-none focus-visible:border-[#4cc38a]/60 focus-visible:ring-2 focus-visible:ring-[#4cc38a]/25
+           transition-[border-color,box-shadow] duration-150 ease-craft
+           disabled:opacity-70 disabled:cursor-not-allowed;
   }
 
-  .select:focus {
-    outline: none;
-    border-color: var(--accent-emerald);
-    box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.15);
+  .meta-badge {
+    @apply inline-flex items-center gap-1.5 rounded-md px-2 py-1 text-xs font-mono
+           bg-[#262421] border border-[#efe9de]/[0.08] text-[#aaa398];
   }
-
-  .badge {
-    @apply inline-flex items-center gap-1 px-2.5 py-0.5 rounded-lg text-xs font-display font-bold uppercase tracking-wider;
-  }
-
-  .stat-card {
-    @apply score-card flex flex-col gap-1;
-  }
-
-  .elo-up {
-    @apply text-emerald-400;
-  }
-
-  .elo-down {
-    @apply text-rose-400;
-  }
-}
-
-/* Subtle grid texture overlay matching Cricket Cut-throat */
-.pitch-texture {
-  background-image:
-    radial-gradient(circle at 50% 0%, rgba(16, 185, 129, 0.12) 0%, transparent 65%),
-    linear-gradient(rgba(255, 255, 255, 0.018) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(255, 255, 255, 0.018) 1px, transparent 1px);
-  background-size: 100% 100%, 24px 24px, 24px 24px;
-}
-
-/* Emerald-to-teal gradient text */
-.gradient-text {
-  background: linear-gradient(135deg, #34d399, #2dd4bf);
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-  background-clip: text;
-}
-
-/* Emerald glow effect */
-.glow-green {
-  box-shadow: 0 0 20px rgba(16, 185, 129, 0.2);
-}
-
-/* Tabular score font */
-.score-font {
-  font-family: var(--font-display), "Chakra Petch", monospace;
-  font-variant-numeric: tabular-nums;
-  letter-spacing: -0.02em;
 }

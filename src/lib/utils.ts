@@ -50,9 +50,9 @@ export function formatDate(isoDateString: string): string {
  * @returns {string} Tailwind text color utility class.
  */
 export function eloDeltaColor(eloDelta: number): string {
-  if (eloDelta > ZERO_ELO_DELTA) return 'text-emerald-400'
-  if (eloDelta < ZERO_ELO_DELTA) return 'text-rose-400'
-  return 'text-slate-400'
+  if (eloDelta > ZERO_ELO_DELTA) return 'text-[#4cc38a]'
+  if (eloDelta < ZERO_ELO_DELTA) return 'text-[#e05a4f]'
+  return 'text-[#8a847a]'
 }
 
 /**

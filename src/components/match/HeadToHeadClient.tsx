@@ -11,8 +11,14 @@ const PERCENTAGE_MULTIPLIER = 100
 /** Default fallback percentage when no matches have been played. */
 const DEFAULT_ZERO_PERCENT = 0
 
-/** Icon size in pixels for the central swords icon. */
-const SWORDS_ICON_SIZE_PX = 22
+/** Threshold for singular French match count label. */
+const SINGULAR_MATCH_COUNT = 1
+
+/** Icon size in pixels for the central swords separator. */
+const SWORDS_ICON_SIZE_PX = 16
+
+/** Standard icon stroke width for comparison controls. */
+const COMPARISON_ICON_STROKE = 1.5
 
 /** Locale string for French date formatting. */
 const FRENCH_DATE_LOCALE = 'fr-FR'
@@ -114,21 +120,21 @@ export function HeadToHeadClient({ players }: HeadToHeadClientProps): JSX.Elemen
   const comparisonStatRows: ComparisonStatRow[] = comparisonStats
     ? [
         {
-          label: 'Manches Gagnées',
+          label: 'Manches gagnées',
           valueA: comparisonStats.setsWonA,
           valueB: comparisonStats.setsWonB,
           numericA: comparisonStats.setsWonA,
           numericB: comparisonStats.setsWonB,
         },
         {
-          label: 'Meilleur Écart de Manche',
+          label: 'Meilleur écart de manche',
           valueA: `+${comparisonStats.bestSetDiffA}`,
           valueB: `+${comparisonStats.bestSetDiffB}`,
           numericA: comparisonStats.bestSetDiffA,
           numericB: comparisonStats.bestSetDiffB,
         },
         {
-          label: 'Fanny Infligées 🏳️',
+          label: 'Fanny infligées',
           valueA: comparisonStats.fannyGivenA,
           valueB: comparisonStats.fannyGivenB,
           numericA: comparisonStats.fannyGivenA,
@@ -138,20 +144,21 @@ export function HeadToHeadClient({ players }: HeadToHeadClientProps): JSX.Elemen
     : []
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-6">
       {/* Player Selection Panel */}
-      <div className="panel rounded-3xl p-5 sm:p-6 shadow-2xl">
+      <div className="surface-card p-5 sm:p-6 space-y-5">
         <div className="grid grid-cols-1 sm:grid-cols-[1fr,auto,1fr] gap-4 items-end">
-          <div>
-            <label className="text-xs font-display font-bold text-emerald-400 uppercase tracking-wider mb-2 block">
-              🟢 Joueur A
+          <div className="space-y-2">
+            <label className="flex items-center gap-2 text-sm font-medium text-[#efe9de]">
+              <span className="w-2 h-2 rounded-full bg-[#4cc38a]" />
+              <span>Joueur A</span>
             </label>
             <select
               value={selectedPlayerAId}
               onChange={(event) => setSelectedPlayerAId(event.target.value)}
-              className="select"
+              className="field-select"
             >
-              <option value="">— Sélectionner —</option>
+              <option value="">Sélectionner un joueur</option>
               {players
                 .filter((playerItem) => playerItem.id !== selectedPlayerBId)
                 .map((playerItem) => (
@@ -162,22 +169,23 @@ export function HeadToHeadClient({ players }: HeadToHeadClientProps): JSX.Elemen
             </select>
           </div>
 
-          <div className="hidden sm:flex pb-3 items-center justify-center">
-            <div className="w-10 h-10 rounded-xl bg-white/5 border border-white/10 flex items-center justify-center text-slate-400">
-              <Swords size={SWORDS_ICON_SIZE_PX} />
+          <div className="hidden sm:flex pb-1 items-center justify-center">
+            <div className="w-9 h-9 rounded-lg bg-[#262421] border border-[#efe9de]/[0.08] flex items-center justify-center text-[#8a847a]">
+              <Swords size={SWORDS_ICON_SIZE_PX} strokeWidth={COMPARISON_ICON_STROKE} />
             </div>
           </div>
 
-          <div>
-            <label className="text-xs font-display font-bold text-rose-400 uppercase tracking-wider mb-2 block">
-              🔴 Joueur B
+          <div className="space-y-2">
+            <label className="flex items-center gap-2 text-sm font-medium text-[#efe9de]">
+              <span className="w-2 h-2 rounded-full bg-[#e05a4f]" />
+              <span>Joueur B</span>
             </label>
             <select
               value={selectedPlayerBId}
               onChange={(event) => setSelectedPlayerBId(event.target.value)}
-              className="select"
+              className="field-select"
             >
-              <option value="">— Sélectionner —</option>
+              <option value="">Sélectionner un joueur</option>
               {players
                 .filter((playerItem) => playerItem.id !== selectedPlayerAId)
                 .map((playerItem) => (
@@ -193,44 +201,40 @@ export function HeadToHeadClient({ players }: HeadToHeadClientProps): JSX.Elemen
           type="button"
           onClick={fetchHeadToHeadStats}
           disabled={isLoading || !selectedPlayerAId || !selectedPlayerBId}
-          className="btn-primary w-full mt-5"
+          className="btn-primary w-full h-11"
         >
-          {isLoading ? 'Analyse en cours...' : 'Comparer les Joueurs'}
+          {isLoading ? 'Analyse en cours' : 'Comparer les joueurs'}
         </button>
 
         {errorMessage && (
-          <p className="text-rose-400 font-display text-xs uppercase tracking-wider mt-3 text-center">
-            {errorMessage}
-          </p>
+          <p className="text-[#e05a4f] text-sm text-center">{errorMessage}</p>
         )}
       </div>
 
       {/* Comparison Results */}
       {comparisonStats && (
-        <div className="space-y-5 animate-slide-up">
+        <div className="space-y-5 animate-enter">
           {comparisonStats.total === 0 ? (
-            <div className="panel rounded-3xl p-8 text-center text-slate-400 shadow-2xl">
-              <div className="text-4xl mb-2">🤝</div>
-              <p className="font-display uppercase tracking-wider text-sm">
-                Ces joueurs ne se sont jamais affrontés en duel.
-              </p>
+            <div className="surface-card p-8 text-center text-sm text-[#8a847a]">
+              Ces joueurs ne se sont jamais affrontés en duel
             </div>
           ) : (
             <>
               {/* Win Ratio Progress Panel */}
-              <div className="panel rounded-3xl p-6 shadow-2xl">
-                <div className="flex justify-between items-center font-display font-bold text-sm sm:text-base uppercase tracking-wider mb-3">
-                  <span className="text-emerald-400">{playerAName}</span>
-                  <span className="step-tag">
-                    {comparisonStats.total} {comparisonStats.total > 1 ? 'Matchs' : 'Match'}
+              <div className="surface-card p-5 sm:p-6 space-y-3">
+                <div className="flex justify-between items-center text-sm font-medium">
+                  <span className="text-[#4cc38a]">{playerAName}</span>
+                  <span className="meta-badge">
+                    {comparisonStats.total}{' '}
+                    {comparisonStats.total > SINGULAR_MATCH_COUNT ? 'matchs' : 'match'}
                   </span>
-                  <span className="text-rose-400">{playerBName}</span>
+                  <span className="text-[#e05a4f]">{playerBName}</span>
                 </div>
 
-                <div className="flex rounded-2xl overflow-hidden h-10 bg-[#0a0d12] border border-white/10 p-1 gap-1">
+                <div className="flex rounded-lg overflow-hidden h-9 bg-[#12110f] border border-[#efe9de]/[0.08] p-1 gap-1">
                   {winPercentageA > 0 && (
                     <div
-                      className="bg-gradient-to-r from-emerald-500 to-teal-400 rounded-xl flex items-center justify-center text-slate-950 font-display text-sm font-black transition-all"
+                      className="bg-[#4cc38a] rounded-md flex items-center justify-center text-[#12110f] font-mono text-xs font-medium tabular-score"
                       style={{ width: `${winPercentageA}%` }}
                     >
                       {comparisonStats.playerAWins}V
@@ -238,7 +242,7 @@ export function HeadToHeadClient({ players }: HeadToHeadClientProps): JSX.Elemen
                   )}
                   {winPercentageB > 0 && (
                     <div
-                      className="bg-gradient-to-r from-rose-500 to-pink-500 rounded-xl flex items-center justify-center text-white font-display text-sm font-black transition-all"
+                      className="bg-[#e05a4f] rounded-md flex items-center justify-center text-[#12110f] font-mono text-xs font-medium tabular-score"
                       style={{ width: `${winPercentageB}%` }}
                     >
                       {comparisonStats.playerBWins}V
@@ -246,47 +250,53 @@ export function HeadToHeadClient({ players }: HeadToHeadClientProps): JSX.Elemen
                   )}
                 </div>
 
-                <div className="flex justify-between font-display text-xs font-bold text-slate-400 mt-2 score-value">
+                <div className="flex justify-between text-xs text-[#8a847a] tabular-score">
                   <span>{winPercentageA}%</span>
                   <span>{winPercentageB}%</span>
                 </div>
               </div>
 
-              {/* Detailed Comparison Cards */}
-              <div className="panel rounded-3xl p-5 sm:p-6 shadow-2xl space-y-3">
-                <div className="step-tag mb-1">Statistiques Comparées</div>
-                {comparisonStatRows.map((statRow: ComparisonStatRow) => (
-                  <div
-                    key={statRow.label}
-                    className="score-card px-4 py-3 flex items-center justify-between"
-                  >
-                    <span
-                      className={cn(
-                        'score-value text-2xl font-black w-16 text-left',
-                        statRow.numericA > statRow.numericB ? 'text-emerald-400' : 'text-slate-400'
-                      )}
+              {/* Detailed Comparison Rows */}
+              <div className="surface-card p-5 sm:p-6 space-y-3">
+                <h2 className="text-sm font-medium text-[#efe9de]">Statistiques comparées</h2>
+                <div className="space-y-2">
+                  {comparisonStatRows.map((statRow: ComparisonStatRow) => (
+                    <div
+                      key={statRow.label}
+                      className="surface-row px-4 py-3 flex items-center justify-between gap-3"
                     >
-                      {statRow.valueA}
-                    </span>
-                    <span className="font-display text-xs uppercase tracking-wider text-slate-300 text-center">
-                      {statRow.label}
-                    </span>
-                    <span
-                      className={cn(
-                        'score-value text-2xl font-black w-16 text-right',
-                        statRow.numericB > statRow.numericA ? 'text-rose-400' : 'text-slate-400'
-                      )}
-                    >
-                      {statRow.valueB}
-                    </span>
-                  </div>
-                ))}
+                      <span
+                        className={cn(
+                          'tabular-score text-xl font-medium w-16 text-left',
+                          statRow.numericA > statRow.numericB
+                            ? 'text-[#4cc38a]'
+                            : 'text-[#8a847a]'
+                        )}
+                      >
+                        {statRow.valueA}
+                      </span>
+                      <span className="text-xs sm:text-sm text-[#aaa398] text-center">
+                        {statRow.label}
+                      </span>
+                      <span
+                        className={cn(
+                          'tabular-score text-xl font-medium w-16 text-right',
+                          statRow.numericB > statRow.numericA
+                            ? 'text-[#e05a4f]'
+                            : 'text-[#8a847a]'
+                        )}
+                      >
+                        {statRow.valueB}
+                      </span>
+                    </div>
+                  ))}
+                </div>
               </div>
 
               {/* Recent Direct Matches */}
               {comparisonStats.recentMatches.length > 0 && (
-                <div className="panel rounded-3xl p-5 sm:p-6 shadow-2xl space-y-3">
-                  <div className="step-tag">Confrontations Récentes</div>
+                <div className="surface-card p-5 sm:p-6 space-y-3">
+                  <h2 className="text-sm font-medium text-[#efe9de]">Confrontations récentes</h2>
                   <div className="space-y-2">
                     {comparisonStats.recentMatches.map((recentMatch, matchIndex: number) => {
                       const didPlayerAWin: boolean =
@@ -294,25 +304,25 @@ export function HeadToHeadClient({ players }: HeadToHeadClientProps): JSX.Elemen
                       return (
                         <div
                           key={matchIndex}
-                          className="history-row flex items-center justify-between gap-2"
+                          className="surface-row px-4 py-3 flex items-center justify-between gap-3"
                         >
-                          <span className="history-time">
+                          <span className="text-xs font-mono text-[#8a847a] tabular-score">
                             {new Date(recentMatch.date).toLocaleDateString(FRENCH_DATE_LOCALE)}
                           </span>
-                          <div className="score-value font-black text-lg">
+                          <div className="tabular-score font-medium text-base">
                             <span
-                              className={didPlayerAWin ? 'text-emerald-400' : 'text-slate-500'}
+                              className={didPlayerAWin ? 'text-[#4cc38a]' : 'text-[#8a847a]'}
                             >
                               {recentMatch.teamAScore}
                             </span>
-                            <span className="text-slate-600 mx-1.5">:</span>
+                            <span className="text-[#8a847a] mx-2">:</span>
                             <span
-                              className={!didPlayerAWin ? 'text-rose-400' : 'text-slate-500'}
+                              className={!didPlayerAWin ? 'text-[#e05a4f]' : 'text-[#8a847a]'}
                             >
                               {recentMatch.teamBScore}
                             </span>
                           </div>
-                          <div className="font-display text-xs text-slate-400 score-value">
+                          <div className="text-xs font-mono text-[#aaa398] tabular-score">
                             {recentMatch.sets
                               .map((setItem) => `${setItem.a}-${setItem.b}`)
                               .join(', ')}

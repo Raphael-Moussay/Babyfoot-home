@@ -3,30 +3,45 @@
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import toast from 'react-hot-toast'
-import { Plus } from 'lucide-react'
+import { Flag, X } from 'lucide-react'
 import type { Player, MatchType, PlayerRole, SetInput } from '@/types'
 import { cn } from '@/lib/utils'
-
-/** Maximum number of goals allowed in a single set. */
-const MAX_GOALS_PER_SET = 10
-
-/** Minimum number of goals allowed in a single set. */
-const MIN_GOALS_PER_SET = 0
-
-/** Minimum number of sets required in a match. */
-const MIN_SETS_COUNT = 1
+import {
+  MAX_GOALS_PER_SET,
+  MIN_GOALS_PER_SET,
+  MIN_COMPLETED_SETS_COUNT,
+  initializeSetsForForm,
+  isSetComplete,
+  isSetEmpty,
+  removeSetFromList,
+  updateSetGoalInList,
+  validateMatchSets,
+} from '@/lib/matchSets'
+import { ScoreBeads } from '@/components/match/ScoreBeads'
 
 /** Index of the primary player slot in Team A. */
 const PRIMARY_SLOT_INDEX = 0
 
-/**Supported match types in the selector. */
+/** Offset from array length to identify the final set row. */
+const LAST_SET_INDEX_OFFSET = 1
+
+/** One-based offset for rendering human-readable set numbers. */
+const ONE_BASED_SET_OFFSET = 1
+
+/** Minimum number of completed sets to use plural French label. */
+const PLURAL_SETS_THRESHOLD = 1
+
+/** Standard icon size in pixels inside form controls. */
+const FORM_ICON_SIZE_PX = 16
+
+/** Standard icon stroke width inside form controls. */
+const FORM_ICON_STROKE = 1.5
+
+/** Supported match types in the selector. */
 const AVAILABLE_MATCH_TYPES: readonly MatchType[] = ['1v1', '2v2']
 
 /** Supported team identifiers. */
 const TEAM_IDENTIFIERS = ['A', 'B'] as const
-
-/** Icon size in pixels for the add set button. */
-const ADD_ICON_SIZE_PX = 15
 
 /**
  * Represents a player slot within a team in the match form.
@@ -53,18 +68,19 @@ interface NewMatchFormProps {
 }
 
 /**
- * Score preview accumulator tracking sets won by Team A and Team B.
+ * Score preview accumulator tracking completed sets won by Team A and Team B.
  */
 interface MatchScorePreview {
   teamAWins: number
   teamBWins: number
+  completedCount: number
 }
 
 /**
- * Renders the interactive form for creating or editing a match, styled after Cricket Cut-throat Pro.
+ * Renders the interactive form for creating or editing a match with automatic set appending.
  *
  * @param {NewMatchFormProps} props - Component properties including player lists and optional edit state.
- * @returns {JSX.Element} The rendered match creation/edition form.
+ * @returns {JSX.Element} The rendered match creation or edition form.
  */
 export function NewMatchForm({
   currentPlayer,
@@ -76,11 +92,7 @@ export function NewMatchForm({
   const router = useRouter()
   const initialMatchType: MatchType = initialData?.match_type ?? '1v1'
   const [matchType, setMatchType] = useState<MatchType>(initialMatchType)
-  const [sets, setSets] = useState<SetInput[]>(
-    initialData?.sets?.length
-      ? initialData.sets
-      : [{ team_a_goals: '', team_b_goals: '' }]
-  )
+  const [sets, setSets] = useState<SetInput[]>(() => initializeSetsForForm(initialData?.sets))
   const [teamAPlayers, setTeamAPlayers] = useState<TeamPlayerSlot[]>(
     initialData?.team_a?.length
       ? initialData.team_a
@@ -128,54 +140,32 @@ export function NewMatchForm({
   }
 
   /**
-   * Appends a new empty set row to the match form.
-   *
-   * @returns {void}
-   */
-  function addSetRow(): void {
-    setSets((previousSets: SetInput[]) => [
-      ...previousSets,
-      { team_a_goals: '', team_b_goals: '' },
-    ])
-  }
-
-  /**
-   * Removes a set row by index when more than one set exists.
+   * Removes a set row by index and normalizes the remaining rows.
    *
    * @param {number} targetSetIndex - Index of the set row to remove.
    * @returns {void}
    */
-  function removeSetRow(targetSetIndex: number): void {
-    if (sets.length <= MIN_SETS_COUNT) return
-    setSets((previousSets: SetInput[]) =>
-      previousSets.filter((_: SetInput, setIndex: number) => setIndex !== targetSetIndex)
-    )
+  function handleRemoveSet(targetSetIndex: number): void {
+    if (sets.length <= MIN_COMPLETED_SETS_COUNT) return
+    setSets((previousSets: SetInput[]) => removeSetFromList(previousSets, targetSetIndex))
   }
 
   /**
-   * Updates the goal count for a given set and team, clamping between 0 and 10.
+   * Updates the goal count for a given set and team, automatically appending a new optional
+   * set row once the current last set is completed.
    *
    * @param {number} targetSetIndex - Index of the set being updated.
    * @param {'team_a_goals' | 'team_b_goals'} goalField - Target team goal field.
    * @param {string} rawInputValue - Raw input value from the number field.
    * @returns {void}
    */
-  function updateSetScore(
+  function handleSetGoalChange(
     targetSetIndex: number,
     goalField: 'team_a_goals' | 'team_b_goals',
     rawInputValue: string
   ): void {
-    const parsedGoals: number | '' =
-      rawInputValue === ''
-        ? ''
-        : Math.min(
-            MAX_GOALS_PER_SET,
-            Math.max(MIN_GOALS_PER_SET, parseInt(rawInputValue, 10) || MIN_GOALS_PER_SET)
-          )
     setSets((previousSets: SetInput[]) =>
-      previousSets.map((matchSet: SetInput, setIndex: number) =>
-        setIndex === targetSetIndex ? { ...matchSet, [goalField]: parsedGoals } : matchSet
-      )
+      updateSetGoalInList(previousSets, targetSetIndex, goalField, rawInputValue)
     )
   }
 
@@ -211,60 +201,44 @@ export function NewMatchForm({
 
   const scorePreview: MatchScorePreview = sets.reduce<MatchScorePreview>(
     (accumulator: MatchScorePreview, currentSet: SetInput) => {
-      if (currentSet.team_a_goals === '' || currentSet.team_b_goals === '') return accumulator
-      if (currentSet.team_a_goals > currentSet.team_b_goals) accumulator.teamAWins += 1
-      else if (currentSet.team_b_goals > currentSet.team_a_goals) accumulator.teamBWins += 1
+      if (!isSetComplete(currentSet)) return accumulator
+      const teamAGoals = Number(currentSet.team_a_goals)
+      const teamBGoals = Number(currentSet.team_b_goals)
+      if (teamAGoals > teamBGoals) accumulator.teamAWins += 1
+      else accumulator.teamBWins += 1
+      accumulator.completedCount += 1
       return accumulator
     },
-    { teamAWins: 0, teamBWins: 0 }
+    { teamAWins: 0, teamBWins: 0, completedCount: 0 }
   )
 
   /**
-   * Validates the match form before submission.
+   * Validates team selection and submits completed sets to the API endpoint,
+   * ignoring any trailing optional empty set.
    *
-   * @returns {string | null} Error message in French if invalid, or null if valid.
+   * @returns {Promise<void>}
    */
-  function validateMatchForm(): string | null {
+  async function handleSubmitMatch(): Promise<void> {
     const combinedSlots: TeamPlayerSlot[] = [...teamAPlayers, ...teamBPlayers]
     const areAllPlayersSelected: boolean = combinedSlots.every((slot: TeamPlayerSlot) =>
       Boolean(slot.player_id)
     )
-    if (!areAllPlayersSelected) return 'Veuillez sélectionner tous les joueurs'
+    if (!areAllPlayersSelected) {
+      toast.error('Sélectionnez tous les joueurs')
+      return
+    }
 
     const selectedPlayerIds: string[] = combinedSlots.map(
       (slot: TeamPlayerSlot) => slot.player_id
     )
     if (new Set(selectedPlayerIds).size !== selectedPlayerIds.length) {
-      return 'Un joueur ne peut pas être dans les deux équipes'
+      toast.error('Un joueur ne peut pas être dans les deux équipes')
+      return
     }
 
-    for (const matchSet of sets) {
-      if (matchSet.team_a_goals === '' || matchSet.team_b_goals === '') {
-        return 'Remplissez tous les scores de manches'
-      }
-      if (matchSet.team_a_goals === matchSet.team_b_goals) {
-        return "Un match nul par manche n'est pas possible"
-      }
-      if (
-        matchSet.team_a_goals !== MAX_GOALS_PER_SET &&
-        matchSet.team_b_goals !== MAX_GOALS_PER_SET
-      ) {
-        return 'Au moins une équipe doit marquer 10 buts par manche'
-      }
-    }
-
-    return null
-  }
-
-  /**
-   * Submits the validated match data to the API endpoint.
-   *
-   * @returns {Promise<void>}
-   */
-  async function handleSubmitMatch(): Promise<void> {
-    const validationError: string | null = validateMatchForm()
-    if (validationError) {
-      toast.error(validationError)
+    const { validSets, errorMessage } = validateMatchSets(sets)
+    if (errorMessage || !validSets) {
+      toast.error(errorMessage ?? 'Scores de manches invalides')
       return
     }
 
@@ -272,7 +246,7 @@ export function NewMatchForm({
     try {
       const requestPayload = {
         match_type: matchType,
-        sets: sets as { team_a_goals: number; team_b_goals: number }[],
+        sets: validSets,
         team_a: teamAPlayers,
         team_b: teamBPlayers,
       }
@@ -289,54 +263,51 @@ export function NewMatchForm({
       const responseData = await response.json()
       if (!response.ok) throw new Error(responseData.error ?? 'Erreur serveur')
 
-      toast.success(mode === 'edit' ? 'Match mis à jour ! ✅' : 'Match enregistré ! 🏆')
+      toast.success(mode === 'edit' ? 'Match mis à jour' : 'Match enregistré')
       const destinationMatchId: string =
         mode === 'edit' && matchId ? matchId : responseData.matchId
       router.push(`/matches/${destinationMatchId}`)
     } catch (submissionError: unknown) {
-      const errorMessage: string =
+      const submissionMessage: string =
         submissionError instanceof Error ? submissionError.message : 'Erreur inattendue'
-      toast.error(errorMessage)
+      toast.error(submissionMessage)
     } finally {
       setIsSubmitting(false)
     }
   }
 
   return (
-    <div className="space-y-6 animate-slide-up">
+    <div className="space-y-6 animate-enter">
       {/* Match Format Selector */}
-      <div>
-        <div className="step-tag">Format</div>
-        <label className="mt-2 block text-xs uppercase tracking-wider font-semibold text-slate-400">
-          Mode de la Rencontre
-        </label>
-        <div className="mt-3 grid grid-cols-2 gap-3">
-          {AVAILABLE_MATCH_TYPES.map((typeOption: MatchType) => (
-            <button
-              key={typeOption}
-              type="button"
-              onClick={() => switchMatchType(typeOption)}
-              className={cn(
-                'py-3.5 rounded-2xl font-display font-bold text-xl tracking-widest uppercase transition-all border',
-                matchType === typeOption
-                  ? 'bg-emerald-500/15 border-emerald-500/50 text-emerald-300 shadow-lg shadow-emerald-500/10'
-                  : 'bg-white/[0.03] border-white/10 text-slate-400 hover:bg-white/[0.06] hover:text-white'
-              )}
-            >
-              {typeOption}
-            </button>
-          ))}
+      <div className="space-y-2">
+        <label className="block text-sm font-medium text-[#efe9de]">Format</label>
+        <div className="grid grid-cols-2 gap-3">
+          {AVAILABLE_MATCH_TYPES.map((typeOption: MatchType) => {
+            const isSelected: boolean = matchType === typeOption
+            return (
+              <button
+                key={typeOption}
+                type="button"
+                onClick={() => switchMatchType(typeOption)}
+                className={cn(
+                  'h-11 rounded-lg font-mono text-sm font-medium border transition-[background-color,border-color,color,transform] duration-150 ease-craft active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4cc38a]/70',
+                  isSelected
+                    ? 'bg-[#262421] border-[#4cc38a]/60 text-[#efe9de] shadow-[inset_0_1px_0_rgba(239,233,222,0.08)]'
+                    : 'bg-[#12110f] border-[#efe9de]/[0.08] text-[#8a847a] hover:text-[#efe9de] hover:border-[#efe9de]/[0.14]'
+                )}
+              >
+                {typeOption}
+              </button>
+            )
+          })}
         </div>
       </div>
 
       {/* Teams Configuration */}
-      <div>
-        <div className="step-tag">Joueurs</div>
-        <label className="mt-2 block text-xs uppercase tracking-wider font-semibold text-slate-400">
-          Composition des Équipes
-        </label>
+      <div className="space-y-2">
+        <label className="block text-sm font-medium text-[#efe9de]">Équipes</label>
 
-        <div className="mt-3 grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           {TEAM_IDENTIFIERS.map((teamSide: 'A' | 'B') => {
             const teamSlots: TeamPlayerSlot[] =
               teamSide === 'A' ? teamAPlayers : teamBPlayers
@@ -345,20 +316,15 @@ export function NewMatchForm({
             return (
               <div
                 key={teamSide}
-                className={cn(
-                  'p-4 rounded-2xl border space-y-3',
-                  isTeamA
-                    ? 'bg-emerald-500/[0.04] border-emerald-500/20'
-                    : 'bg-rose-500/[0.04] border-rose-500/20'
-                )}
+                className="p-4 rounded-xl bg-[#12110f] border border-[#efe9de]/[0.08] space-y-3"
               >
-                <div
-                  className={cn(
-                    'flex items-center gap-2 font-display font-bold text-sm uppercase tracking-wider',
-                    isTeamA ? 'text-emerald-400' : 'text-rose-400'
-                  )}
-                >
-                  <span>{isTeamA ? '🟢' : '🔴'}</span>
+                <div className="flex items-center gap-2 text-sm font-medium text-[#efe9de]">
+                  <span
+                    className={cn(
+                      'w-2 h-2 rounded-full shrink-0',
+                      isTeamA ? 'bg-[#4cc38a]' : 'bg-[#e05a4f]'
+                    )}
+                  />
                   <span>Équipe {teamSide}</span>
                 </div>
 
@@ -375,7 +341,7 @@ export function NewMatchForm({
                             event.target.value
                           )
                         }
-                        className="select text-sm"
+                        className="field-select"
                         disabled={
                           mode === 'create' &&
                           isTeamA &&
@@ -383,7 +349,7 @@ export function NewMatchForm({
                           Boolean(currentPlayer)
                         }
                       >
-                        <option value="">— Choisir un joueur —</option>
+                        <option value="">Choisir un joueur</option>
                         {isTeamA && slotIndex === PRIMARY_SLOT_INDEX && currentPlayer && (
                           <option value={currentPlayer.id}>
                             {currentPlayer.display_name} (vous)
@@ -422,10 +388,10 @@ export function NewMatchForm({
                               event.target.value
                             )
                           }
-                          className="select text-xs py-2"
+                          className="field-select h-9 text-xs text-[#aaa398]"
                         >
-                          <option value="attacker">⚔️ Attaquant</option>
-                          <option value="defender">🛡️ Défenseur</option>
+                          <option value="attacker">Attaquant</option>
+                          <option value="defender">Défenseur</option>
                         </select>
                       )}
                     </div>
@@ -437,25 +403,19 @@ export function NewMatchForm({
         </div>
       </div>
 
-      {/* Sets Score Input */}
-      <div>
-        <div className="flex items-center justify-between">
-          <div>
-            <div className="step-tag">Manches</div>
-            <label className="mt-2 block text-xs uppercase tracking-wider font-semibold text-slate-400">
-              Scores par Manche (max 10 buts)
-            </label>
+      {/* Sets Score Input with Auto-Append */}
+      <div className="space-y-3">
+        <div className="space-y-1">
+          <div className="flex items-center justify-between">
+            <label className="block text-sm font-medium text-[#efe9de]">Manches</label>
+            <span className="text-xs font-mono text-[#8a847a]">Max {MAX_GOALS_PER_SET} buts</span>
           </div>
-          <button
-            type="button"
-            onClick={addSetRow}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white/5 hover:bg-white/10 text-xs font-display font-bold uppercase tracking-wider text-emerald-400 border border-white/10 transition-all active:scale-95"
-          >
-            <Plus size={ADD_ICON_SIZE_PX} /> Ajouter Manche
-          </button>
+          <p className="text-xs text-[#8a847a]">
+            Une nouvelle manche s&apos;ajoute automatiquement dès que la précédente est complète
+          </p>
         </div>
 
-        <div className="mt-3 space-y-2.5">
+        <div className="space-y-2">
           {sets.map((matchSet: SetInput, setIndex: number) => {
             const teamAGoals: number | null =
               matchSet.team_a_goals === '' ? null : Number(matchSet.team_a_goals)
@@ -468,67 +428,92 @@ export function NewMatchForm({
             const isFannySet: boolean =
               (teamAGoals === MAX_GOALS_PER_SET && teamBGoals === MIN_GOALS_PER_SET) ||
               (teamAGoals === MIN_GOALS_PER_SET && teamBGoals === MAX_GOALS_PER_SET)
+            const isTrailingOptionalRow: boolean =
+              sets.length > MIN_COMPLETED_SETS_COUNT &&
+              setIndex === sets.length - LAST_SET_INDEX_OFFSET &&
+              isSetEmpty(matchSet)
 
             return (
               <div
                 key={setIndex}
-                className="p-2.5 sm:p-3 rounded-2xl bg-white/[0.03] border border-white/[0.07] flex items-center justify-between gap-1.5 sm:gap-3"
+                className={cn(
+                  'px-3 py-3 rounded-lg border flex items-center justify-between gap-3 transition-colors duration-150 ease-craft',
+                  isTrailingOptionalRow
+                    ? 'bg-transparent border-dashed border-[#efe9de]/[0.1]'
+                    : 'bg-[#262421]/60 border-[#efe9de]/[0.08]'
+                )}
               >
-                <div className="number-pill w-11 sm:w-20 shrink-0 text-[11px] sm:text-xs px-1.5">
-                  M{setIndex + 1}
-                </div>
+                <span className="text-xs font-mono text-[#8a847a] w-7 shrink-0">
+                  M{setIndex + ONE_BASED_SET_OFFSET}
+                </span>
 
-                <div className="flex items-center gap-1.5 sm:gap-3 flex-1 justify-center">
+                <div className="flex items-center gap-2 sm:gap-3 flex-1 justify-center">
                   <input
                     type="number"
+                    inputMode="numeric"
                     min={MIN_GOALS_PER_SET}
                     max={MAX_GOALS_PER_SET}
                     value={matchSet.team_a_goals}
                     onChange={(event) =>
-                      updateSetScore(setIndex, 'team_a_goals', event.target.value)
+                      handleSetGoalChange(setIndex, 'team_a_goals', event.target.value)
                     }
+                    aria-label={`Manche ${setIndex + ONE_BASED_SET_OFFSET} équipe A`}
                     className={cn(
-                      'input text-center w-14 sm:w-20 px-2 sm:px-4 text-base sm:text-lg font-bold score-value py-2 sm:py-2.5',
-                      didTeamAWinSet && 'border-emerald-500/60 text-emerald-400 bg-emerald-500/10'
+                      'field-input text-center w-16 px-2 text-base font-medium tabular-score',
+                      didTeamAWinSet && 'border-[#4cc38a]/50 text-[#4cc38a]'
                     )}
                     placeholder="0"
                   />
-                  <span className="font-display font-bold text-slate-500 text-base sm:text-lg">:</span>
+                  <span className="font-mono text-[#8a847a]">:</span>
                   <input
                     type="number"
+                    inputMode="numeric"
                     min={MIN_GOALS_PER_SET}
                     max={MAX_GOALS_PER_SET}
                     value={matchSet.team_b_goals}
                     onChange={(event) =>
-                      updateSetScore(setIndex, 'team_b_goals', event.target.value)
+                      handleSetGoalChange(setIndex, 'team_b_goals', event.target.value)
                     }
+                    aria-label={`Manche ${setIndex + ONE_BASED_SET_OFFSET} équipe B`}
                     className={cn(
-                      'input text-center w-14 sm:w-20 px-2 sm:px-4 text-base sm:text-lg font-bold score-value py-2 sm:py-2.5',
-                      didTeamBWinSet && 'border-rose-500/60 text-rose-400 bg-rose-500/10'
+                      'field-input text-center w-16 px-2 text-base font-medium tabular-score',
+                      didTeamBWinSet && 'border-[#e05a4f]/50 text-[#e05a4f]'
                     )}
                     placeholder="0"
                   />
                 </div>
 
-                <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+                {teamAGoals !== null && teamBGoals !== null && (
+                  <div className="hidden sm:flex items-center shrink-0">
+                    <ScoreBeads teamAGoals={teamAGoals} teamBGoals={teamBGoals} compact />
+                  </div>
+                )}
+
+                <div className="flex items-center justify-end gap-2 min-w-[76px] shrink-0">
                   {isFannySet && (
                     <span
-                      title="Fanny 10-0 !"
-                      className="badge bg-amber-500/15 text-amber-300 border border-amber-500/30 px-1.5 sm:px-2.5"
+                      title="Fanny 10-0"
+                      className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs font-mono bg-[#d4a24c]/10 text-[#d4a24c] border border-[#d4a24c]/25"
                     >
-                      🏳️
+                      <Flag size={12} strokeWidth={FORM_ICON_STROKE} />
+                      <span>Fanny</span>
                     </span>
                   )}
-                  {sets.length > MIN_SETS_COUNT && (
-                    <button
-                      type="button"
-                      onClick={() => removeSetRow(setIndex)}
-                      className="player-remove-btn w-9 h-9 sm:w-[42px] sm:h-[42px]"
-                      title="Supprimer cette manche"
-                      aria-label="Supprimer la manche"
-                    >
-                      ×
-                    </button>
+
+                  {isTrailingOptionalRow ? (
+                    <span className="text-xs text-[#8a847a]">Optionnelle</span>
+                  ) : (
+                    sets.length > MIN_COMPLETED_SETS_COUNT && (
+                      <button
+                        type="button"
+                        onClick={() => handleRemoveSet(setIndex)}
+                        className="btn-ghost h-8 w-8 px-0 text-[#8a847a] hover:text-[#e05a4f]"
+                        title="Supprimer cette manche"
+                        aria-label={`Supprimer la manche ${setIndex + ONE_BASED_SET_OFFSET}`}
+                      >
+                        <X size={FORM_ICON_SIZE_PX} strokeWidth={FORM_ICON_STROKE} />
+                      </button>
+                    )
                   )}
                 </div>
               </div>
@@ -537,15 +522,21 @@ export function NewMatchForm({
         </div>
 
         {/* Live Match Score Preview */}
-        {(scorePreview.teamAWins > 0 || scorePreview.teamBWins > 0) && (
-          <div className="mt-4 p-4 rounded-2xl bg-amber-500/5 border border-amber-500/20 flex items-center justify-between">
-            <span className="font-display font-bold text-xs uppercase tracking-wider text-amber-300">
-              ⚡ Score Final Prévisionnel
-            </span>
-            <div className="font-display text-2xl font-black score-value">
-              <span className="text-emerald-400">{scorePreview.teamAWins}</span>
-              <span className="text-slate-500 mx-2">-</span>
-              <span className="text-rose-400">{scorePreview.teamBWins}</span>
+        {scorePreview.completedCount > 0 && (
+          <div className="p-4 rounded-xl bg-[#12110f] border border-[#efe9de]/[0.08] flex items-center justify-between">
+            <div className="space-y-0.5">
+              <div className="text-sm font-medium text-[#efe9de]">Score prévisionnel</div>
+              <div className="text-xs font-mono text-[#8a847a]">
+                {scorePreview.completedCount}{' '}
+                {scorePreview.completedCount > PLURAL_SETS_THRESHOLD
+                  ? 'manches complètes'
+                  : 'manche complète'}
+              </div>
+            </div>
+            <div className="text-2xl font-medium tabular-score flex items-center gap-2">
+              <span className="text-[#4cc38a]">{scorePreview.teamAWins}</span>
+              <span className="text-[#8a847a]">-</span>
+              <span className="text-[#e05a4f]">{scorePreview.teamBWins}</span>
             </div>
           </div>
         )}
@@ -556,9 +547,13 @@ export function NewMatchForm({
         type="button"
         onClick={handleSubmitMatch}
         disabled={isSubmitting}
-        className="w-full rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-400 px-4 py-4 text-base sm:text-lg font-display font-bold uppercase tracking-wider text-slate-950 shadow-lg shadow-emerald-500/20 hover:brightness-110 active:scale-[0.99] transition-all disabled:opacity-50"
+        className="btn-primary w-full h-11 text-sm sm:text-base"
       >
-        {isSubmitting ? 'Enregistrement en cours...' : 'Enregistrer le Match'}
+        {isSubmitting
+          ? 'Enregistrement en cours'
+          : mode === 'edit'
+            ? 'Mettre à jour le match'
+            : 'Enregistrer le match'}
       </button>
     </div>
   )

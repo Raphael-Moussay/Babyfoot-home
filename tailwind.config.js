@@ -1,7 +1,6 @@
 /**
  * Tailwind CSS configuration for the Baby-Menil application.
- * Uses the Cricket Cut-throat Pro dark glassmorphism theme, Chakra Petch display typography,
- * and Plus Jakarta Sans body typography.
+ * Uses the Warm Graphite tabletop palette with Instrument Sans and IBM Plex Mono typography.
  *
  * @type {import('tailwindcss').Config}
  */
@@ -10,52 +9,42 @@ module.exports = {
   theme: {
     extend: {
       fontFamily: {
-        display: ['var(--font-display)', '"Chakra Petch"', 'monospace', 'sans-serif'],
-        chakra: ['var(--font-display)', '"Chakra Petch"', 'monospace', 'sans-serif'],
-        body: ['var(--font-body)', '"Plus Jakarta Sans"', 'system-ui', 'sans-serif'],
+        sans: ['var(--font-sans)', 'system-ui', 'sans-serif'],
+        mono: ['var(--font-mono)', 'ui-monospace', 'monospace'],
       },
       colors: {
-        pitch: {
-          50: '#ecfdf5',
-          100: '#d1fae5',
-          200: '#a7f3d0',
-          300: '#6ee7b7',
-          400: '#34d399',
-          500: '#10b981',
-          600: '#059669',
-          700: '#047857',
-          800: '#065f46',
-          900: '#064e3b',
-          950: '#022c22',
+        graphite: {
+          deep: '#12110f',
+          page: '#161513',
+          card: '#1c1a18',
+          raised: '#262421',
         },
-        gold: {
-          400: '#fbbf24',
-          500: '#f59e0b',
-          600: '#d97706',
+        ink: {
+          primary: '#efe9de',
+          secondary: '#aaa398',
+          muted: '#8a847a',
         },
+        felt: {
+          DEFAULT: '#4cc38a',
+          dark: '#399e6e',
+        },
+        terracotta: {
+          DEFAULT: '#e05a4f',
+        },
+        brass: {
+          DEFAULT: '#d4a24c',
+        },
+      },
+      transitionTimingFunction: {
+        craft: 'cubic-bezier(0.22, 1, 0.36, 1)',
       },
       animation: {
-        'flame': 'flame 1.5s ease-in-out infinite alternate',
-        'slide-up': 'slideUp 0.25s cubic-bezier(0.16, 1, 0.3, 1)',
-        'fade-in': 'fadeIn 0.25s ease-out',
-        'pop': 'pop 0.25s cubic-bezier(0.16, 1, 0.3, 1)',
+        enter: 'enterFadeUp 320ms cubic-bezier(0.22, 1, 0.36, 1) both',
       },
       keyframes: {
-        flame: {
-          '0%': { transform: 'scale(1) rotate(-3deg)', filter: 'hue-rotate(0deg)' },
-          '100%': { transform: 'scale(1.1) rotate(3deg)', filter: 'hue-rotate(20deg)' },
-        },
-        slideUp: {
+        enterFadeUp: {
           from: { opacity: '0', transform: 'translateY(8px)' },
           to: { opacity: '1', transform: 'translateY(0)' },
-        },
-        fadeIn: {
-          from: { opacity: '0' },
-          to: { opacity: '1' },
-        },
-        pop: {
-          '0%': { transform: 'scale(0.95)', opacity: '0' },
-          '100%': { transform: 'scale(1)', opacity: '1' },
         },
       },
     },

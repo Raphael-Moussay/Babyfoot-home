@@ -3,9 +3,20 @@
 import { createClient } from '@/lib/supabase/client'
 import { useState } from 'react'
 import Link from 'next/link'
+import { X } from 'lucide-react'
+import { BrandMark } from '@/components/brand/BrandMark'
+
+/** Brand mark size in pixels on the login card. */
+const LOGIN_BRAND_MARK_SIZE_PX = 28
+
+/** Standard icon size in pixels for the close button. */
+const CLOSE_ICON_SIZE_PX = 16
+
+/** Standard icon stroke width for the close button. */
+const CLOSE_ICON_STROKE = 1.5
 
 /**
- * Renders the authentication login screen styled after Cricket Cut-throat Pro's modal/start panel.
+ * Renders the authentication login screen in the Warm Graphite tabletop layout.
  *
  * @returns {JSX.Element} The rendered login page.
  */
@@ -29,27 +40,29 @@ export default function LoginPage(): JSX.Element {
   }
 
   return (
-    <div className="min-h-screen flex items-center justify-center p-4">
-      <div className="panel rounded-3xl p-7 sm:p-9 w-full max-w-md shadow-2xl animate-pop">
-        <div className="flex items-center justify-between border-b border-white/10 pb-4 mb-6">
-          <div className="flex items-center gap-2.5">
-            <span className="text-2xl">⚽</span>
+    <div className="min-h-screen flex items-center justify-center px-4 py-8">
+      <div className="surface-card p-6 sm:p-8 w-full max-w-md space-y-6 animate-enter">
+        <div className="flex items-center justify-between border-b border-[#efe9de]/[0.08] pb-4">
+          <div className="flex items-center gap-3">
+            <BrandMark size={LOGIN_BRAND_MARK_SIZE_PX} />
             <div>
-              <h1 className="app-title text-xl sm:text-2xl text-white">Baby-Ménil</h1>
-              <p className="text-xs text-emerald-400 font-medium">Accès Joueur & Classement ELO</p>
+              <h1 className="text-lg font-medium text-[#efe9de]">Baby-Ménil</h1>
+              <p className="text-xs text-[#8a847a]">Accès joueur et classement ELO</p>
             </div>
           </div>
-          <Link href="/" className="btn-ghost px-2.5 py-1.5 text-xs">
-            ✕
+          <Link
+            href="/"
+            className="btn-ghost h-8 w-8 px-0"
+            aria-label="Retour à l'accueil"
+          >
+            <X size={CLOSE_ICON_SIZE_PX} strokeWidth={CLOSE_ICON_STROKE} />
           </Link>
         </div>
 
-        <div className="p-4 rounded-2xl bg-white/[0.03] border border-white/5 space-y-1.5 mb-6">
-          <div className="flex items-center gap-2 font-display font-bold text-amber-400 text-xs uppercase tracking-wide">
-            <span>🏆</span> Compte Joueur Officiel
-          </div>
-          <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
-            Connectez-vous pour enregistrer vos matchs <strong className="text-white">1v1 et 2v2</strong>, suivre votre <strong className="text-emerald-400">évolution ELO</strong> et apparaître sur le podium.
+        <div className="p-4 rounded-xl bg-[#12110f] border border-[#efe9de]/[0.08] space-y-1">
+          <div className="text-sm font-medium text-[#efe9de]">Compte joueur</div>
+          <p className="text-sm text-[#aaa398] leading-relaxed">
+            Connectez-vous pour enregistrer vos matchs 1v1 et 2v2, suivre votre évolution ELO et apparaître au classement
           </p>
         </div>
 
@@ -57,12 +70,12 @@ export default function LoginPage(): JSX.Element {
           type="button"
           onClick={handleGoogleLogin}
           disabled={isLoading}
-          className="w-full flex items-center justify-center gap-3 rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-400 px-5 py-4 text-sm sm:text-base font-display font-bold uppercase tracking-wider text-slate-950 shadow-lg shadow-emerald-500/20 hover:brightness-110 active:scale-[0.99] transition-all disabled:opacity-50"
+          className="btn-primary w-full h-11"
         >
           {isLoading ? (
-            <div className="w-5 h-5 border-2 border-slate-900/30 border-t-slate-950 rounded-full animate-spin" />
+            <div className="w-4 h-4 border-2 border-[#12110f]/30 border-t-[#12110f] rounded-full animate-spin" />
           ) : (
-            <svg className="w-5 h-5 bg-white rounded-full p-0.5" viewBox="0 0 24 24">
+            <svg className="w-4 h-4 shrink-0" viewBox="0 0 24 24" aria-hidden="true">
               <path
                 fill="#4285F4"
                 d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"
@@ -81,11 +94,11 @@ export default function LoginPage(): JSX.Element {
               />
             </svg>
           )}
-          <span>{isLoading ? 'Connexion...' : 'Continuer avec Google'}</span>
+          <span>{isLoading ? 'Connexion' : 'Continuer avec Google'}</span>
         </button>
 
-        <p className="text-slate-500 text-xs text-center mt-5">
-          Seuls les joueurs inscrits peuvent saisir ou contester un match.
+        <p className="text-xs text-[#8a847a] text-center">
+          Seuls les joueurs inscrits peuvent saisir ou contester un match
         </p>
       </div>
     </div>

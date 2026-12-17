@@ -3,7 +3,7 @@ import { Navbar } from '@/components/layout/Navbar'
 import { HeadToHeadClient } from '@/components/match/HeadToHeadClient'
 
 /**
- * Renders the Head-to-Head comparison page styled after Cricket Cut-throat Pro.
+ * Renders the Head-to-Head comparison page in the Warm Graphite tabletop layout.
  *
  * @returns {Promise<JSX.Element>} The rendered Head-to-Head page.
  */
@@ -18,17 +18,14 @@ export default async function HeadToHeadPage(): Promise<JSX.Element> {
   return (
     <div className="min-h-screen">
       <Navbar />
-      <main className="max-w-3xl mx-auto p-3 sm:p-6 space-y-5">
-        <div className="panel rounded-3xl p-5 sm:p-6 shadow-2xl flex items-center justify-between">
-          <div>
-            <div className="step-tag">Duel Face-à-Face</div>
-            <h1 className="app-title text-2xl sm:text-3xl text-white mt-1.5">
-              Head-to-Head
-            </h1>
-          </div>
-          <div className="hidden sm:block rounded-xl bg-teal-500/10 border border-teal-500/25 px-3 py-1.5 text-xs font-display font-bold uppercase tracking-widest text-teal-300">
-            Versus Pro
-          </div>
+      <main className="max-w-3xl mx-auto px-4 sm:px-6 py-6 space-y-6">
+        <div>
+          <h1 className="text-2xl sm:text-3xl font-medium tracking-[-0.02em] text-[#efe9de]">
+            Face-à-face
+          </h1>
+          <p className="mt-1 text-sm text-[#aaa398]">
+            Historique des duels directs et statistiques comparées
+          </p>
         </div>
 
         <HeadToHeadClient players={playersRecords ?? []} />

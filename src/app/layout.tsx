@@ -1,34 +1,34 @@
 import type { Metadata, Viewport } from 'next'
-import { Chakra_Petch, Plus_Jakarta_Sans } from 'next/font/google'
+import { Instrument_Sans, IBM_Plex_Mono } from 'next/font/google'
 import { Toaster } from 'react-hot-toast'
 import './globals.css'
 
-/** Display and scoreboard font matching the Cricket Cut-throat theme. */
-const chakraPetch = Chakra_Petch({
-  weight: ['500', '600', '700'],
+/** Primary interface sans-serif typeface. */
+const instrumentSans = Instrument_Sans({
+  weight: ['400', '500', '600'],
   subsets: ['latin'],
-  variable: '--font-display',
+  variable: '--font-sans',
 })
 
-/** Primary UI body font matching the Cricket Cut-throat theme. */
-const plusJakartaSans = Plus_Jakarta_Sans({
-  weight: ['400', '500', '600', '700', '800'],
+/** Monospace typeface for scores, ELO figures, and match metadata. */
+const ibmPlexMono = IBM_Plex_Mono({
+  weight: ['400', '500'],
   subsets: ['latin'],
-  variable: '--font-body',
+  variable: '--font-mono',
 })
 
 /** Default application metadata configuration. */
 export const metadata: Metadata = {
   title: 'Baby-Ménil',
-  description: 'Suivez vos parties de baby-foot, classement ELO et statistiques en temps réel',
+  description: 'Compteur de matchs de baby-foot, classement ELO et statistiques de Fanny',
   icons: {
     icon: '/favicon.svg',
   },
 }
 
-/** Viewport configuration with the Cricket dark background theme color. */
+/** Viewport configuration matching the Warm Graphite page surface. */
 export const viewport: Viewport = {
-  themeColor: '#090b10',
+  themeColor: '#161513',
 }
 
 /**
@@ -46,22 +46,22 @@ interface RootLayoutProps {
  */
 export default function RootLayout({ children }: RootLayoutProps): JSX.Element {
   return (
-    <html lang="fr" className={`${chakraPetch.variable} ${plusJakartaSans.variable}`}>
-      <body className="min-h-screen bg-[#090b10] text-slate-100 font-body antialiased selection:bg-emerald-500/30 selection:text-emerald-300">
+    <html lang="fr" className={`${instrumentSans.variable} ${ibmPlexMono.variable}`}>
+      <body className="min-h-screen bg-[#161513] text-[#efe9de] font-sans antialiased selection:bg-[#4cc38a]/25 selection:text-[#efe9de]">
         {children}
         <Toaster
           position="top-right"
           toastOptions={{
             style: {
-              background: 'rgba(17, 20, 28, 0.95)',
-              color: '#f8fafc',
-              border: '1px solid rgba(255, 255, 255, 0.1)',
-              borderRadius: '16px',
-              backdropFilter: 'blur(12px)',
-              fontFamily: 'var(--font-display), "Chakra Petch", sans-serif',
+              background: '#1c1a18',
+              color: '#efe9de',
+              border: '1px solid rgba(239, 233, 222, 0.12)',
+              borderRadius: '12px',
+              fontFamily: 'var(--font-sans), system-ui, sans-serif',
+              fontSize: '14px',
             },
-            success: { iconTheme: { primary: '#10b981', secondary: '#090b10' } },
-            error: { iconTheme: { primary: '#f43f5e', secondary: '#090b10' } },
+            success: { iconTheme: { primary: '#4cc38a', secondary: '#12110f' } },
+            error: { iconTheme: { primary: '#e05a4f', secondary: '#12110f' } },
           }}
         />
       </body>

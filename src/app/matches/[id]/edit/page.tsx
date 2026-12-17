@@ -51,7 +51,7 @@ interface EditableMatchRecord {
 }
 
 /**
- * Renders the match editing screen styled after Cricket Cut-throat Pro's setup panel.
+ * Renders the match editing screen in the Warm Graphite tabletop layout.
  *
  * @param {EditMatchPageProps} props - Route parameters containing the target match ID.
  * @returns {Promise<JSX.Element>} The rendered edit match page.
@@ -128,18 +128,18 @@ export default async function EditMatchPage({
   return (
     <div className="min-h-screen">
       <Navbar />
-      <main className="max-w-2xl mx-auto p-3 sm:p-6 space-y-5">
-        <div className="panel rounded-3xl p-6 shadow-2xl">
-          <div className="flex items-center justify-between border-b border-white/10 pb-5 mb-6">
+      <main className="max-w-2xl mx-auto px-4 sm:px-6 py-6 space-y-6">
+        <div className="surface-card p-5 sm:p-6">
+          <div className="flex items-center justify-between gap-4 border-b border-[#efe9de]/[0.08] pb-4 mb-6">
             <div>
-              <div className="app-title text-2xl sm:text-3xl text-white">Modifier le Match</div>
-              <p className="mt-1 text-xs sm:text-sm text-slate-400">
-                Correction des scores & recalcul ELO automatique
+              <h1 className="text-2xl sm:text-3xl font-medium tracking-[-0.02em] text-[#efe9de]">
+                Modifier le match
+              </h1>
+              <p className="mt-1 text-sm text-[#aaa398]">
+                Correction des scores et recalcul ELO automatique
               </p>
             </div>
-            <div className="hidden sm:block rounded-xl bg-amber-400/10 border border-amber-400/25 px-3 py-1.5 text-xs font-display font-bold uppercase tracking-widest text-amber-300">
-              Édition
-            </div>
+            <span className="meta-badge shrink-0">Édition</span>
           </div>
 
           <NewMatchForm

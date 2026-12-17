@@ -2,12 +2,29 @@ import { createClient } from '@/lib/supabase/server'
 import { Navbar } from '@/components/layout/Navbar'
 import { notFound } from 'next/navigation'
 import Link from 'next/link'
+import { AlertTriangle, ArrowLeft, Flag, Shield, Swords } from 'lucide-react'
 import { formatDate, eloDeltaColor, eloDeltaLabel } from '@/lib/utils'
 import { DisputeButton } from '@/components/match/DisputeButton'
+import { ScoreBeads } from '@/components/match/ScoreBeads'
 import type { MatchStatus, MatchType, PlayerRole, TeamSide } from '@/types'
 
 /** Minimum count of Fanny sets to display the Fanny highlight banner. */
 const MIN_FANNY_BANNER_COUNT = 1
+
+/** Threshold for singular vs plural French Fanny label. */
+const SINGULAR_COUNT = 1
+
+/** One-based offset for rendering human-readable set numbers. */
+const ONE_BASED_SET_OFFSET = 1
+
+/** Standard icon size in pixels across match detail panels. */
+const DETAIL_ICON_SIZE_PX = 16
+
+/** Small role icon size in pixels inside player tags. */
+const ROLE_ICON_SIZE_PX = 13
+
+/** Standard icon stroke width across match detail panels. */
+const DETAIL_ICON_STROKE = 1.5
 
 /**
  * Route parameters for the MatchDetailPage component.
@@ -85,7 +102,7 @@ interface MatchEloHistoryRecord {
 }
 
 /**
- * Renders the list of players for a given team with role badges.
+ * Renders the list of players for a given team with role line icons.
  *
  * @param {DetailedMatchTeam | undefined} teamRecord - The team record to render.
  * @returns {JSX.Element | null} Rendered list of team players.
@@ -93,21 +110,26 @@ interface MatchEloHistoryRecord {
 function renderTeamPlayersList(teamRecord: DetailedMatchTeam | undefined): JSX.Element | null {
   if (!teamRecord?.match_players) return null
   return (
-    <div className="space-y-1.5">
+    <div className="space-y-2">
       {teamRecord.match_players.map((participant: DetailedMatchPlayer) => (
         <div key={participant.players.id} className="flex items-center justify-center gap-2 min-w-0">
           <Link
             href={`/profile/${participant.players.id}`}
-            className="player-initials text-sm sm:text-lg hover:text-emerald-400 transition-colors"
+            className="text-base sm:text-lg font-medium text-[#efe9de] hover:text-[#4cc38a] transition-colors duration-150 ease-craft truncate"
           >
             {participant.players.display_name}
           </Link>
           {participant.role !== 'solo' && (
             <span
-              className="text-xs px-1.5 py-0.5 rounded bg-white/5 border border-white/10 shrink-0"
+              className="inline-flex items-center justify-center rounded-md p-1 bg-[#262421] border border-[#efe9de]/[0.08] text-[#aaa398] shrink-0"
               title={participant.role === 'attacker' ? 'Attaquant' : 'Défenseur'}
+              aria-label={participant.role === 'attacker' ? 'Attaquant' : 'Défenseur'}
             >
-              {participant.role === 'attacker' ? '⚔️' : '🛡️'}
+              {participant.role === 'attacker' ? (
+                <Swords size={ROLE_ICON_SIZE_PX} strokeWidth={DETAIL_ICON_STROKE} />
+              ) : (
+                <Shield size={ROLE_ICON_SIZE_PX} strokeWidth={DETAIL_ICON_STROKE} />
+              )}
             </span>
           )}
         </div>
@@ -117,7 +139,7 @@ function renderTeamPlayersList(teamRecord: DetailedMatchTeam | undefined): JSX.E
 }
 
 /**
- * Renders the detailed scoreboard, set breakdown, and ELO variations for a specific match.
+ * Renders the detailed scoreboard, set breakdown with bead rails, and ELO variations for a match.
  *
  * @param {MatchDetailPageProps} props - Route parameters containing the match ID.
  * @returns {Promise<JSX.Element>} The rendered match detail page.
@@ -179,135 +201,140 @@ export default async function MatchDetailPage({
   return (
     <div className="min-h-screen">
       <Navbar />
-      <main className="max-w-3xl mx-auto p-3 sm:p-6 space-y-4 sm:space-y-5">
+      <main className="max-w-3xl mx-auto px-4 sm:px-6 py-6 space-y-5">
         {/* Top Action Bar */}
         <div className="flex items-center justify-between gap-2">
-          <Link href="/matches" className="btn-ghost inline-flex items-center gap-1.5">
-            ← Retour
+          <Link href="/matches" className="btn-ghost">
+            <ArrowLeft size={DETAIL_ICON_SIZE_PX} strokeWidth={DETAIL_ICON_STROKE} />
+            <span>Retour</span>
           </Link>
           {canEditMatch && (
-            <Link href={`/matches/${matchRecord.id}/edit`} className="btn-amber">
+            <Link href={`/matches/${matchRecord.id}/edit`} className="btn-secondary h-8 px-3 text-xs sm:text-sm">
               Modifier
             </Link>
           )}
         </div>
 
         {/* Main Scoreboard Panel */}
-        <div className="panel rounded-3xl p-4 sm:p-8 text-center shadow-2xl">
-          <div className="flex items-center gap-2 justify-center mb-4 flex-wrap">
-            <span className="badge bg-emerald-500/10 text-emerald-300 border border-emerald-500/25">
-              Format {matchRecord.match_type}
+        <div className="surface-card p-5 sm:p-6 text-center space-y-6">
+          <div className="flex items-center gap-2 justify-center flex-wrap">
+            <span className="meta-badge">Format {matchRecord.match_type}</span>
+            <span className="text-xs font-mono text-[#8a847a] tabular-score">
+              {formatDate(matchRecord.created_at)}
             </span>
-            <span className="history-time">{formatDate(matchRecord.created_at)}</span>
             {matchRecord.status === 'disputed' && (
-              <span className="badge bg-rose-500/10 text-rose-300 border border-rose-500/25">
-                ⚠️ Litige en cours
+              <span className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs font-mono bg-[#e05a4f]/10 text-[#e05a4f] border border-[#e05a4f]/25">
+                <AlertTriangle size={12} strokeWidth={DETAIL_ICON_STROKE} />
+                <span>Litige en cours</span>
               </span>
             )}
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-3 sm:gap-4 items-center my-4 sm:my-6">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4 items-center">
             <div
-              className={`score-card p-3.5 sm:p-4 ${
+              className={`rounded-xl p-4 border ${
                 didTeamAWin
-                  ? 'border-emerald-500/35 bg-emerald-500/[0.06]'
-                  : 'opacity-75'
+                  ? 'bg-[#262421] border-[#4cc38a]/40'
+                  : 'bg-[#12110f] border-[#efe9de]/[0.08] opacity-80'
               }`}
             >
-              <div className="text-[10px] font-display uppercase tracking-widest text-slate-400 mb-1">
-                {didTeamAWin ? '🏆 Équipe A' : 'Équipe A'}
+              <div className="flex items-center justify-center gap-2 text-xs text-[#8a847a] mb-2">
+                <span className="w-2 h-2 rounded-full bg-[#4cc38a]" />
+                <span>{didTeamAWin ? 'Équipe A · Vainqueur' : 'Équipe A'}</span>
               </div>
               {renderTeamPlayersList(teamARecord)}
             </div>
 
-            <div className="py-1 sm:py-2">
-              <div className="inline-flex items-center gap-3 px-4 sm:px-5 py-2.5 sm:py-3 rounded-2xl bg-[#0a0d12] border border-white/10">
-                <span
-                  className={`score-value text-3xl sm:text-5xl font-black ${
-                    didTeamAWin ? 'text-emerald-400' : 'text-slate-500'
-                  }`}
-                >
+            <div className="py-1">
+              <div className="inline-flex items-center gap-3 px-5 py-3 rounded-xl bg-[#12110f] border border-[#efe9de]/[0.08] tabular-score text-4xl font-medium">
+                <span className={didTeamAWin ? 'text-[#4cc38a]' : 'text-[#8a847a]'}>
                   {matchRecord.team_a_score}
                 </span>
-                <span className="font-display text-xl sm:text-2xl text-slate-600">:</span>
-                <span
-                  className={`score-value text-3xl sm:text-5xl font-black ${
-                    !didTeamAWin ? 'text-emerald-400' : 'text-slate-500'
-                  }`}
-                >
+                <span className="text-[#8a847a] text-2xl">:</span>
+                <span className={!didTeamAWin ? 'text-[#e05a4f]' : 'text-[#8a847a]'}>
                   {matchRecord.team_b_score}
                 </span>
               </div>
             </div>
 
             <div
-              className={`score-card p-3.5 sm:p-4 ${
+              className={`rounded-xl p-4 border ${
                 !didTeamAWin
-                  ? 'border-emerald-500/35 bg-emerald-500/[0.06]'
-                  : 'opacity-75'
+                  ? 'bg-[#262421] border-[#e05a4f]/40'
+                  : 'bg-[#12110f] border-[#efe9de]/[0.08] opacity-80'
               }`}
             >
-              <div className="text-[10px] font-display uppercase tracking-widest text-slate-400 mb-1">
-                {!didTeamAWin ? '🏆 Équipe B' : 'Équipe B'}
+              <div className="flex items-center justify-center gap-2 text-xs text-[#8a847a] mb-2">
+                <span className="w-2 h-2 rounded-full bg-[#e05a4f]" />
+                <span>{!didTeamAWin ? 'Équipe B · Vainqueur' : 'Équipe B'}</span>
               </div>
               {renderTeamPlayersList(teamBRecord)}
             </div>
           </div>
 
           {totalFannySets >= MIN_FANNY_BANNER_COUNT && (
-            <div className="mt-3 sm:mt-4 inline-flex items-center gap-2 px-3.5 py-2 rounded-2xl bg-amber-500/10 border border-amber-500/25 text-amber-300 text-xs sm:text-sm font-display font-bold uppercase tracking-wider">
-              <span>🏳️</span>
+            <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-[#d4a24c]/10 border border-[#d4a24c]/25 text-[#d4a24c] text-xs font-mono">
+              <Flag size={14} strokeWidth={DETAIL_ICON_STROKE} />
               <span>
-                {totalFannySets} {totalFannySets === 1 ? 'Fanny infligée' : 'Fanny infligées'} durant ce match !
+                {totalFannySets}{' '}
+                {totalFannySets === SINGULAR_COUNT ? 'Fanny infligée' : 'Fanny infligées'} durant ce match
               </span>
             </div>
           )}
         </div>
 
         {/* Sets Breakdown Panel */}
-        <div className="panel rounded-3xl p-4 sm:p-6 shadow-2xl">
-          <div className="flex items-center justify-between mb-4">
-            <div className="step-tag">Détail des Manches</div>
-            <span className="text-xs font-display uppercase tracking-wider text-slate-400">
-              {sortedSets.length} {sortedSets.length <= 1 ? 'Manche' : 'Manches'}
+        <div className="surface-card p-5 sm:p-6 space-y-4">
+          <div className="flex items-center justify-between">
+            <h2 className="text-sm font-medium text-[#efe9de]">Détail des manches</h2>
+            <span className="text-xs font-mono text-[#8a847a]">
+              {sortedSets.length} {sortedSets.length <= SINGULAR_COUNT ? 'manche' : 'manches'}
             </span>
           </div>
 
-          <div className="space-y-2.5">
+          <div className="space-y-2">
             {sortedSets.map((matchSet: DetailedMatchSet, setIndex: number) => (
               <div
                 key={matchSet.id}
-                className="history-row px-3 py-2.5 sm:px-3.5 flex items-center justify-between gap-2 sm:gap-3"
+                className="surface-row px-4 py-3 flex items-center justify-between gap-3"
               >
-                <span className="number-pill w-20 sm:w-24 shrink-0 text-[11px] sm:text-xs px-1.5">
-                  Manche {setIndex + 1}
+                <span className="text-xs font-mono text-[#8a847a] w-20 shrink-0">
+                  Manche {setIndex + ONE_BASED_SET_OFFSET}
                 </span>
 
-                <div className="flex items-center gap-2 sm:gap-3">
+                <div className="hidden sm:flex items-center">
+                  <ScoreBeads
+                    teamAGoals={matchSet.team_a_goals}
+                    teamBGoals={matchSet.team_b_goals}
+                  />
+                </div>
+
+                <div className="flex items-center gap-2 tabular-score text-lg font-medium">
                   <span
-                    className={`score-value text-xl sm:text-2xl font-black ${
-                      matchSet.winner_team === 'A' ? 'text-emerald-400' : 'text-slate-500'
-                    }`}
+                    className={
+                      matchSet.winner_team === 'A' ? 'text-[#4cc38a]' : 'text-[#8a847a]'
+                    }
                   >
                     {matchSet.team_a_goals}
                   </span>
-                  <span className="font-display text-slate-600">-</span>
+                  <span className="text-[#8a847a]">-</span>
                   <span
-                    className={`score-value text-xl sm:text-2xl font-black ${
-                      matchSet.winner_team === 'B' ? 'text-emerald-400' : 'text-slate-500'
-                    }`}
+                    className={
+                      matchSet.winner_team === 'B' ? 'text-[#e05a4f]' : 'text-[#8a847a]'
+                    }
                   >
                     {matchSet.team_b_goals}
                   </span>
                 </div>
 
-                <div className="w-20 sm:w-24 text-right shrink-0">
+                <div className="w-20 text-right shrink-0">
                   {matchSet.is_fanny ? (
-                    <span className="badge bg-amber-500/15 text-amber-300 border border-amber-500/30 text-[10px] sm:text-xs px-1.5 sm:px-2.5">
-                      🏳️ FANNY
+                    <span className="inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-xs font-mono bg-[#d4a24c]/10 text-[#d4a24c] border border-[#d4a24c]/25">
+                      <Flag size={11} strokeWidth={DETAIL_ICON_STROKE} />
+                      <span>Fanny</span>
                     </span>
                   ) : (
-                    <span className="text-[11px] sm:text-xs font-display uppercase text-slate-500">
+                    <span className="text-xs font-mono text-[#8a847a]">
                       Équipe {matchSet.winner_team}
                     </span>
                   )}
@@ -319,32 +346,30 @@ export default async function MatchDetailPage({
 
         {/* ELO Variations Panel */}
         {eloHistoryList.length > 0 && (
-          <div className="panel rounded-3xl p-4 sm:p-6 shadow-2xl">
-            <div className="flex items-center justify-between mb-4">
-              <div className="step-tag">Variation ELO</div>
-              <span className="text-xs font-display uppercase tracking-wider text-slate-400">
-                Points Classés
-              </span>
+          <div className="surface-card p-5 sm:p-6 space-y-4">
+            <div className="flex items-center justify-between">
+              <h2 className="text-sm font-medium text-[#efe9de]">Variation ELO</h2>
+              <span className="text-xs font-mono text-[#8a847a]">Points classés</span>
             </div>
 
             <div className="space-y-2">
               {eloHistoryList.map((historyItem: MatchEloHistoryRecord) => (
                 <div
                   key={historyItem.id}
-                  className="history-row flex items-center justify-between gap-2"
+                  className="surface-row px-4 py-3 flex items-center justify-between gap-3"
                 >
                   <Link
                     href={`/profile/${historyItem.player_id}`}
-                    className="font-display font-bold text-xs sm:text-base text-white hover:text-emerald-400 transition-colors truncate min-w-0"
+                    className="text-sm sm:text-base font-medium text-[#efe9de] hover:text-[#4cc38a] transition-colors duration-150 ease-craft truncate min-w-0"
                   >
                     {historyItem.players?.display_name}
                   </Link>
-                  <div className="flex items-center gap-2 sm:gap-3 text-xs sm:text-sm font-display score-value shrink-0">
-                    <span className="text-slate-500">{historyItem.elo_before}</span>
-                    <span className="text-slate-600">→</span>
-                    <span className="font-bold text-slate-200">{historyItem.elo_after}</span>
+                  <div className="flex items-center gap-2 sm:gap-3 text-sm tabular-score shrink-0">
+                    <span className="text-[#8a847a]">{historyItem.elo_before}</span>
+                    <span className="text-[#8a847a]">→</span>
+                    <span className="font-medium text-[#efe9de]">{historyItem.elo_after}</span>
                     <span
-                      className={`font-black w-10 sm:w-12 text-right ${eloDeltaColor(historyItem.delta)}`}
+                      className={`font-medium w-12 text-right ${eloDeltaColor(historyItem.delta)}`}
                     >
                       {eloDeltaLabel(historyItem.delta)}
                     </span>
@@ -356,12 +381,12 @@ export default async function MatchDetailPage({
         )}
 
         {/* Footer Metadata & Dispute Trigger */}
-        <div className="panel rounded-2xl px-4 py-3.5 sm:px-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 text-xs text-slate-400">
+        <div className="surface-card px-4 py-3 sm:px-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 text-xs text-[#8a847a]">
           <span>
-            Enregistré par :{' '}
-            <strong className="font-display text-white uppercase tracking-wider">
+            Enregistré par{' '}
+            <span className="font-medium text-[#efe9de]">
               {matchRecord.created_by_player?.display_name ?? 'Joueur'}
-            </strong>
+            </span>
           </span>
           <div className="flex items-center gap-3">
             <DisputeButton matchId={matchRecord.id} />

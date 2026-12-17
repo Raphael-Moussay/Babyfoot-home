@@ -6,7 +6,10 @@ import toast from 'react-hot-toast'
 import { AlertTriangle } from 'lucide-react'
 
 /** Icon size in pixels for the dispute warning icon. */
-const DISPUTE_ICON_SIZE_PX = 13
+const DISPUTE_ICON_SIZE_PX = 16
+
+/** Stroke width for the dispute warning icon. */
+const DISPUTE_ICON_STROKE = 1.5
 
 /**
  * Props for the DisputeButton component.
@@ -33,7 +36,7 @@ export function DisputeButton({ matchId }: DisputeButtonProps): JSX.Element {
    */
   async function handleDisputeReport(): Promise<void> {
     if (isDisputeReported) return
-    const disputeReason: string | null = window.prompt('Raison du litige (optionnel) :')
+    const disputeReason: string | null = window.prompt('Raison du litige (optionnel)')
     if (disputeReason === null) return
 
     setIsSubmitting(true)
@@ -65,7 +68,7 @@ export function DisputeButton({ matchId }: DisputeButtonProps): JSX.Element {
       await supabase.from('matches').update({ status: 'disputed' }).eq('id', matchId)
 
       if (insertError) throw insertError
-      toast.success('Litige signalé !')
+      toast.success('Litige signalé')
       setIsDisputeReported(true)
     } catch (disputeError: unknown) {
       const errorMessage: string =
@@ -81,9 +84,9 @@ export function DisputeButton({ matchId }: DisputeButtonProps): JSX.Element {
       type="button"
       onClick={handleDisputeReport}
       disabled={isSubmitting || isDisputeReported}
-      className="inline-flex items-center gap-1.5 rounded-xl bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/25 px-3 py-1.5 font-display font-bold uppercase tracking-wider text-rose-300 transition-all disabled:opacity-50"
+      className="btn-danger text-xs"
     >
-      <AlertTriangle size={DISPUTE_ICON_SIZE_PX} />
+      <AlertTriangle size={DISPUTE_ICON_SIZE_PX} strokeWidth={DISPUTE_ICON_STROKE} />
       <span>{isDisputeReported ? 'Litige signalé' : 'Signaler un litige'}</span>
     </button>
   )

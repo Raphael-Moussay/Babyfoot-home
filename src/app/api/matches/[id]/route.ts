@@ -211,6 +211,10 @@ export async function PUT(request: Request, context: { params: { id: string } })
   const body: UpdateMatchPayload = await request.json()
   const { match_type, sets, team_a, team_b } = body
 
+  if (!Array.isArray(sets) || sets.length === 0) {
+    return NextResponse.json({ error: 'Au moins une manche complète est requise' }, { status: 400 })
+  }
+
   const { team_a_score, team_b_score } = matchScoreFromSets(sets)
 
   await admin

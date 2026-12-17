@@ -1,5 +1,5 @@
 import { createClient } from '@/lib/supabase/server'
-import { Trophy, TrendingUp, TrendingDown } from 'lucide-react'
+import { Flame, TrendingDown, TrendingUp, Trophy } from 'lucide-react'
 import Link from 'next/link'
 import Image from 'next/image'
 import type { LeaderboardEntry } from '@/types'
@@ -20,43 +20,44 @@ const SECOND_PLACE_INDEX = 1
 /** Index of the third-place player in the sorted leaderboard array. */
 const THIRD_PLACE_INDEX = 2
 
+/** One-based offset for rendering rank numbers. */
+const ONE_BASED_RANK_OFFSET = 1
+
+/** Threshold for singular French player label. */
+const SINGULAR_PLAYER_COUNT = 1
+
 /** Avatar size in pixels for podium cards. */
 const PODIUM_AVATAR_SIZE_PX = 40
 
 /** Avatar size in pixels for leaderboard table rows. */
-const TABLE_AVATAR_SIZE_PX = 30
+const TABLE_AVATAR_SIZE_PX = 28
 
-/** Icon size in pixels for streak arrows. */
-const STREAK_ICON_SIZE_PX = 14
+/** Standard icon size in pixels for header and indicators. */
+const STANDARD_ICON_SIZE_PX = 16
+
+/** Small icon size in pixels for streak and trend indicators. */
+const COMPACT_ICON_SIZE_PX = 14
+
+/** Standard icon stroke width across the leaderboard page. */
+const STANDARD_ICON_STROKE = 1.5
 
 /** Neutral threshold for goal average and streak comparisons. */
 const ZERO_THRESHOLD = 0
-
-/** Table column headers for the leaderboard. */
-const LEADERBOARD_TABLE_HEADERS: readonly string[] = [
-  '#',
-  'Joueur',
-  'ELO',
-  'Bilan V/D',
-  'Win%',
-  'Goal Avg',
-  'Fanny (🎯 / 🤡)',
-  'Série',
-]
 
 /**
  * Configuration for each podium slot (2nd, 1st, 3rd).
  */
 interface PodiumSlotConfig {
   player: LeaderboardEntry
-  medal: string
+  rankLabel: string
   heightClass: string
   cardStyleClass: string
+  rankColorClass: string
   scoreColorClass: string
 }
 
 /**
- * Renders the ELO Leaderboard page with responsive podium and scrollable ranking table.
+ * Renders the ELO Leaderboard page with a disciplined podium and standings table.
  *
  * @returns {Promise<JSX.Element>} The rendered leaderboard page.
  */
@@ -75,24 +76,27 @@ export default async function LeaderboardPage(): Promise<JSX.Element> {
       ? [
           {
             player: rankedPlayers[SECOND_PLACE_INDEX],
-            medal: '🥈',
-            heightClass: 'min-h-[135px] sm:min-h-[155px]',
-            cardStyleClass: 'bg-white/[0.04] border-white/15',
-            scoreColorClass: 'text-slate-200',
+            rankLabel: '#2',
+            heightClass: 'min-h-[144px] sm:min-h-[160px]',
+            cardStyleClass: 'bg-[#1c1a18] border-[#efe9de]/[0.1]',
+            rankColorClass: 'text-[#aaa398]',
+            scoreColorClass: 'text-[#efe9de]',
           },
           {
             player: rankedPlayers[FIRST_PLACE_INDEX],
-            medal: '🥇',
-            heightClass: 'min-h-[155px] sm:min-h-[185px]',
-            cardStyleClass: 'bg-amber-500/10 border-amber-500/35 shadow-lg shadow-amber-500/10',
-            scoreColorClass: 'text-amber-300',
+            rankLabel: '#1',
+            heightClass: 'min-h-[164px] sm:min-h-[184px]',
+            cardStyleClass: 'bg-[#262421] border-[#d4a24c]/35',
+            rankColorClass: 'text-[#d4a24c]',
+            scoreColorClass: 'text-[#d4a24c]',
           },
           {
             player: rankedPlayers[THIRD_PLACE_INDEX],
-            medal: '🥉',
-            heightClass: 'min-h-[125px] sm:min-h-[145px]',
-            cardStyleClass: 'bg-amber-700/10 border-amber-700/30',
-            scoreColorClass: 'text-amber-400',
+            rankLabel: '#3',
+            heightClass: 'min-h-[132px] sm:min-h-[148px]',
+            cardStyleClass: 'bg-[#1c1a18] border-[#efe9de]/[0.08]',
+            rankColorClass: 'text-[#8a847a]',
+            scoreColorClass: 'text-[#efe9de]',
           },
         ]
       : []
@@ -100,213 +104,209 @@ export default async function LeaderboardPage(): Promise<JSX.Element> {
   return (
     <div className="min-h-screen">
       <Navbar />
-      <main className="max-w-5xl mx-auto p-3 sm:p-6 space-y-4 sm:space-y-6">
-        {/* Header Panel */}
-        <div className="panel rounded-3xl p-4 sm:p-6 shadow-2xl flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 sm:gap-4">
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 sm:w-11 sm:h-11 rounded-2xl bg-amber-400/10 border border-amber-400/25 flex items-center justify-center text-amber-300 shrink-0">
-              <Trophy size={22} />
+      <main className="max-w-5xl mx-auto px-4 sm:px-6 py-6 space-y-6">
+        {/* Header */}
+        <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3">
+          <div className="flex items-center gap-3 min-w-0">
+            <div className="w-10 h-10 rounded-xl bg-[#1c1a18] border border-[#efe9de]/[0.08] flex items-center justify-center text-[#aaa398] shrink-0">
+              <Trophy size={STANDARD_ICON_SIZE_PX} strokeWidth={STANDARD_ICON_STROKE} />
             </div>
             <div className="min-w-0">
-              <div className="step-tag">Classement Officiel</div>
-              <h1 className="app-title text-xl sm:text-3xl text-white mt-1 truncate">
+              <h1 className="text-2xl sm:text-3xl font-medium tracking-[-0.02em] text-[#efe9de] truncate">
                 Classement ELO
               </h1>
+              <p className="text-sm text-[#aaa398]">
+                Points classés, ratios de victoires et Fanny
+              </p>
             </div>
           </div>
-          <div className="rounded-xl bg-emerald-500/10 border border-emerald-500/25 px-3 py-1.5 text-xs font-display font-bold uppercase tracking-widest text-emerald-400 self-start sm:self-auto shrink-0">
-            {rankedPlayers.length} {rankedPlayers.length <= 1 ? 'Joueur Actif' : 'Joueurs Actifs'}
-          </div>
+          <span className="text-xs font-mono text-[#8a847a] tabular-score shrink-0">
+            {rankedPlayers.length}{' '}
+            {rankedPlayers.length <= SINGULAR_PLAYER_COUNT ? 'joueur actif' : 'joueurs actifs'}
+          </span>
         </div>
 
         {/* Podium Top 3 */}
         {podiumSlots.length === MIN_PODIUM_PLAYERS && (
-          <div className="grid grid-cols-3 gap-2 sm:gap-4 items-end">
+          <div className="grid grid-cols-3 gap-3 sm:gap-4 items-end">
             {podiumSlots.map((slot: PodiumSlotConfig) => (
               <Link
                 key={slot.player.id}
                 href={`/profile/${slot.player.id}`}
-                className={`panel rounded-2xl sm:rounded-3xl p-2.5 sm:p-4 text-center flex flex-col items-center justify-between min-w-0 border transition-all hover:scale-[1.01] hover:border-emerald-500/40 ${slot.heightClass} ${slot.cardStyleClass}`}
+                className={`rounded-2xl p-3 sm:p-5 text-center flex flex-col items-center justify-between min-w-0 border transition-[background-color,border-color] duration-150 ease-craft hover:bg-[#262421] hover:border-[#efe9de]/[0.16] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4cc38a]/70 ${slot.heightClass} ${slot.cardStyleClass}`}
               >
-                <div className="text-xl sm:text-3xl leading-none">{slot.medal}</div>
-                <div className="my-1.5 sm:my-2 flex flex-col items-center w-full min-w-0">
+                <span className={`text-xs font-mono font-medium ${slot.rankColorClass}`}>
+                  {slot.rankLabel}
+                </span>
+
+                <div className="my-2 flex flex-col items-center w-full min-w-0">
                   {slot.player.avatar_url ? (
                     <Image
                       src={slot.player.avatar_url}
                       alt={slot.player.display_name}
                       width={PODIUM_AVATAR_SIZE_PX}
                       height={PODIUM_AVATAR_SIZE_PX}
-                      className="w-9 h-9 sm:w-11 sm:h-11 rounded-xl sm:rounded-2xl border border-white/15 mb-1.5"
+                      className="w-10 h-10 rounded-xl border border-[#efe9de]/10 mb-2"
                     />
                   ) : (
-                    <div className="w-9 h-9 sm:w-11 sm:h-11 rounded-xl sm:rounded-2xl bg-white/10 border border-white/15 flex items-center justify-center font-display font-bold text-sm sm:text-lg text-white mb-1.5">
+                    <div className="w-10 h-10 rounded-xl bg-[#12110f] border border-[#efe9de]/10 flex items-center justify-center font-mono text-sm font-medium text-[#efe9de] mb-2">
                       {slot.player.display_name[0]}
                     </div>
                   )}
-                  <div className="player-initials text-[11px] sm:text-sm w-full truncate px-0.5">
+                  <div className="text-xs sm:text-sm font-medium text-[#efe9de] w-full truncate">
                     {slot.player.display_name}
                   </div>
                 </div>
-                <div className="flex items-center justify-center gap-1 flex-wrap">
-                  <span className={`font-display font-black text-base sm:text-2xl score-value ${slot.scoreColorClass}`}>
+
+                <div className="flex items-center justify-center gap-1.5">
+                  <span
+                    className={`text-lg sm:text-2xl font-medium tabular-score ${slot.scoreColorClass}`}
+                  >
                     {slot.player.elo}
                   </span>
-                  <span className="hidden sm:inline text-[10px] font-display uppercase text-slate-400">
-                    pts
-                  </span>
-                  {slot.player.last_3_wins && <span className="text-xs sm:text-base animate-flame">🔥</span>}
+                  {slot.player.last_3_wins && (
+                    <span title="3 victoires consécutives" className="text-[#4cc38a]">
+                      <Flame size={COMPACT_ICON_SIZE_PX} strokeWidth={STANDARD_ICON_STROKE} />
+                    </span>
+                  )}
                 </div>
               </Link>
             ))}
           </div>
         )}
 
-        {/* Full Leaderboard Table Panel */}
-        <div className="panel rounded-3xl p-3.5 sm:p-6 shadow-2xl">
-          <div className="flex items-center justify-between mb-3 sm:mb-4">
-            <div className="text-xs font-display uppercase tracking-widest text-slate-400">
-              Classement Général
-            </div>
-            <div className="text-xs font-display text-emerald-400 uppercase tracking-wider">
-              Temps Réel
-            </div>
+        {/* Full Leaderboard Table */}
+        <div className="surface-card overflow-hidden">
+          <div className="px-4 sm:px-6 py-4 border-b border-[#efe9de]/[0.08] flex items-center justify-between">
+            <h2 className="text-sm font-medium text-[#efe9de]">Classement général</h2>
+            <span className="text-xs font-mono text-[#8a847a]">Trié par ELO</span>
           </div>
 
-          <div className="board-scroll-container">
-            <table className="w-full min-w-[600px] border-separate border-spacing-y-2">
-              <thead>
-                <tr>
-                  {LEADERBOARD_TABLE_HEADERS.map((headerLabel: string) => (
-                    <th
-                      key={headerLabel}
-                      className="px-3 py-2 text-left text-[11px] font-display text-slate-400 uppercase tracking-widest font-bold whitespace-nowrap"
-                    >
-                      {headerLabel}
-                    </th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody>
-                {rankedPlayers.map((playerEntry: LeaderboardEntry, rowIndex: number) => {
-                  const rankMedal: string =
-                    rowIndex === FIRST_PLACE_INDEX
-                      ? '🥇'
-                      : rowIndex === SECOND_PLACE_INDEX
-                        ? '🥈'
-                        : rowIndex === THIRD_PLACE_INDEX
-                          ? '🥉'
-                          : `${rowIndex + 1}.`
+          {rankedPlayers.length > ZERO_THRESHOLD ? (
+            <div className="board-scroll-container">
+              <table className="w-full min-w-[640px] border-collapse">
+                <thead>
+                  <tr className="border-b border-[#efe9de]/[0.08] text-xs font-normal text-[#8a847a]">
+                    <th className="py-3 pl-4 sm:pl-6 pr-3 text-left font-normal w-12">#</th>
+                    <th className="py-3 px-3 text-left font-normal">Joueur</th>
+                    <th className="py-3 px-3 text-right font-normal">ELO</th>
+                    <th className="py-3 px-3 text-right font-normal">V / D</th>
+                    <th className="py-3 px-3 text-right font-normal">Taux</th>
+                    <th className="py-3 px-3 text-right font-normal">Diff. buts</th>
+                    <th className="py-3 px-3 text-right font-normal">Fanny</th>
+                    <th className="py-3 pl-3 pr-4 sm:pr-6 text-right font-normal">Série</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-[#efe9de]/[0.06]">
+                  {rankedPlayers.map((playerEntry: LeaderboardEntry, rowIndex: number) => {
+                    const isFirstPlace: boolean = rowIndex === FIRST_PLACE_INDEX
 
-                  return (
-                    <tr
-                      key={playerEntry.id}
-                      className="bg-white/[0.03] hover:bg-white/[0.06] transition-colors"
-                    >
-                      <td className="px-3 py-3 rounded-l-2xl border-y border-l border-white/[0.07] font-display font-bold text-amber-400 text-sm whitespace-nowrap">
-                        {rankMedal}
-                      </td>
-                      <td className="px-3 py-3 border-y border-white/[0.07] whitespace-nowrap">
-                        <Link
-                          href={`/profile/${playerEntry.id}`}
-                          className="flex items-center gap-2.5 hover:text-emerald-400 transition-colors"
+                    return (
+                      <tr
+                        key={playerEntry.id}
+                        className="hover:bg-[#262421]/60 transition-colors duration-150 ease-craft"
+                      >
+                        <td
+                          className={`py-3 pl-4 sm:pl-6 pr-3 font-mono text-xs tabular-score whitespace-nowrap ${
+                            isFirstPlace ? 'text-[#d4a24c]' : 'text-[#8a847a]'
+                          }`}
                         >
-                          {playerEntry.avatar_url ? (
-                            <Image
-                              src={playerEntry.avatar_url}
-                              alt={playerEntry.display_name}
-                              width={TABLE_AVATAR_SIZE_PX}
-                              height={TABLE_AVATAR_SIZE_PX}
-                              className="rounded-xl border border-white/10 shrink-0"
-                            />
-                          ) : (
-                            <div className="w-8 h-8 rounded-xl bg-white/10 border border-white/10 flex items-center justify-center font-display text-xs font-bold text-white shrink-0">
-                              {playerEntry.display_name[0]}
-                            </div>
-                          )}
-                          <span className="font-display font-bold text-white tracking-wide text-sm sm:text-base">
-                            {playerEntry.display_name}
-                          </span>
-                          {playerEntry.last_3_wins && (
-                            <span className="animate-flame text-base" title="3 victoires consécutives">
-                              🔥
-                            </span>
-                          )}
-                        </Link>
-                      </td>
-                      <td className="px-3 py-3 border-y border-white/[0.07] whitespace-nowrap">
-                        <span className="font-display font-black text-emerald-400 text-lg score-value">
+                          {rowIndex + ONE_BASED_RANK_OFFSET}
+                        </td>
+                        <td className="py-3 px-3 whitespace-nowrap">
+                          <Link
+                            href={`/profile/${playerEntry.id}`}
+                            className="inline-flex items-center gap-3 text-sm font-medium text-[#efe9de] hover:text-[#4cc38a] transition-colors duration-150 ease-craft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4cc38a]/70 rounded-md"
+                          >
+                            {playerEntry.avatar_url ? (
+                              <Image
+                                src={playerEntry.avatar_url}
+                                alt={playerEntry.display_name}
+                                width={TABLE_AVATAR_SIZE_PX}
+                                height={TABLE_AVATAR_SIZE_PX}
+                                className="rounded-lg border border-[#efe9de]/10 shrink-0"
+                              />
+                            ) : (
+                              <div className="w-7 h-7 rounded-lg bg-[#262421] border border-[#efe9de]/10 flex items-center justify-center font-mono text-xs text-[#efe9de] shrink-0">
+                                {playerEntry.display_name[0]}
+                              </div>
+                            )}
+                            <span>{playerEntry.display_name}</span>
+                            {playerEntry.last_3_wins && (
+                              <span
+                                className="text-[#4cc38a]"
+                                title="3 victoires consécutives"
+                                aria-label="3 victoires consécutives"
+                              >
+                                <Flame size={COMPACT_ICON_SIZE_PX} strokeWidth={STANDARD_ICON_STROKE} />
+                              </span>
+                            )}
+                          </Link>
+                        </td>
+                        <td className="py-3 px-3 text-right tabular-score text-sm font-medium text-[#efe9de] whitespace-nowrap">
                           {playerEntry.elo}
-                        </span>
-                      </td>
-                      <td className="px-3 py-3 border-y border-white/[0.07] whitespace-nowrap">
-                        <div className="inline-flex items-center gap-1.5 font-display text-xs font-bold">
-                          <span className="bg-emerald-500/10 text-emerald-300 px-2 py-0.5 rounded-md border border-emerald-500/20">
-                            {playerEntry.wins}V
-                          </span>
-                          <span className="bg-rose-500/10 text-rose-300 px-2 py-0.5 rounded-md border border-rose-500/20">
-                            {playerEntry.losses}D
-                          </span>
-                        </div>
-                      </td>
-                      <td className="px-3 py-3 border-y border-white/[0.07] font-display font-bold text-sm text-slate-300 score-value whitespace-nowrap">
-                        {playerEntry.win_rate}%
-                      </td>
-                      <td className="px-3 py-3 border-y border-white/[0.07] font-display font-bold text-sm score-value whitespace-nowrap">
-                        <span
-                          className={
-                            playerEntry.goal_average >= ZERO_THRESHOLD
-                              ? 'text-emerald-400'
-                              : 'text-rose-400'
-                          }
-                        >
-                          {playerEntry.goal_average > ZERO_THRESHOLD ? '+' : ''}
-                          {playerEntry.goal_average}
-                        </span>
-                      </td>
-                      <td className="px-3 py-3 border-y border-white/[0.07] whitespace-nowrap">
-                        <div className="inline-flex items-center gap-1.5 font-display text-xs">
+                        </td>
+                        <td className="py-3 px-3 text-right tabular-score text-xs text-[#aaa398] whitespace-nowrap">
+                          <span className="text-[#4cc38a]">{playerEntry.wins}V</span>
+                          <span className="text-[#8a847a] mx-1">/</span>
+                          <span className="text-[#e05a4f]">{playerEntry.losses}D</span>
+                        </td>
+                        <td className="py-3 px-3 text-right tabular-score text-sm text-[#aaa398] whitespace-nowrap">
+                          {playerEntry.win_rate}%
+                        </td>
+                        <td className="py-3 px-3 text-right tabular-score text-sm whitespace-nowrap">
                           <span
-                            className="inline-flex items-center gap-1 bg-amber-500/10 text-amber-300 px-2 py-0.5 rounded-md border border-amber-500/20"
-                            title="Fanny données"
+                            className={
+                              playerEntry.goal_average > ZERO_THRESHOLD
+                                ? 'text-[#4cc38a]'
+                                : playerEntry.goal_average < ZERO_THRESHOLD
+                                  ? 'text-[#e05a4f]'
+                                  : 'text-[#8a847a]'
+                            }
                           >
-                            🎯 {playerEntry.fanny_given}
+                            {playerEntry.goal_average > ZERO_THRESHOLD ? '+' : ''}
+                            {playerEntry.goal_average}
                           </span>
-                          <span
-                            className="inline-flex items-center gap-1 bg-rose-500/10 text-rose-300 px-2 py-0.5 rounded-md border border-rose-500/20"
-                            title="Fanny subies"
-                          >
-                            🤡 {playerEntry.fanny_taken}
+                        </td>
+                        <td className="py-3 px-3 text-right tabular-score text-xs text-[#aaa398] whitespace-nowrap">
+                          <span title="Fanny infligées" className="text-[#d4a24c]">
+                            {playerEntry.fanny_given}
                           </span>
-                        </div>
-                      </td>
-                      <td className="px-3 py-3 rounded-r-2xl border-y border-r border-white/[0.07] font-display text-xs font-bold whitespace-nowrap">
-                        {playerEntry.current_streak > ZERO_THRESHOLD ? (
-                          <span className="inline-flex items-center gap-1 bg-emerald-500/10 text-emerald-300 px-2 py-0.5 rounded-md border border-emerald-500/20">
-                            <TrendingUp size={STREAK_ICON_SIZE_PX} />
-                            {playerEntry.current_streak}
+                          <span className="text-[#8a847a] mx-1">/</span>
+                          <span title="Fanny subies" className="text-[#e05a4f]">
+                            {playerEntry.fanny_taken}
                           </span>
-                        ) : playerEntry.current_streak < ZERO_THRESHOLD ? (
-                          <span className="inline-flex items-center gap-1 bg-rose-500/10 text-rose-300 px-2 py-0.5 rounded-md border border-rose-500/20">
-                            <TrendingDown size={STREAK_ICON_SIZE_PX} />
-                            {Math.abs(playerEntry.current_streak)}
-                          </span>
-                        ) : (
-                          <span className="text-slate-500">—</span>
-                        )}
-                      </td>
-                    </tr>
-                  )
-                })}
-              </tbody>
-            </table>
-          </div>
-
-          {rankedPlayers.length === 0 && (
-            <div className="text-center py-14 text-slate-400">
-              <div className="text-4xl mb-3">🏆</div>
-              <p className="font-display uppercase tracking-wider text-sm">
-                Aucun joueur classé pour le moment.
-              </p>
+                        </td>
+                        <td className="py-3 pl-3 pr-4 sm:pr-6 text-right tabular-score text-xs whitespace-nowrap">
+                          {playerEntry.current_streak > ZERO_THRESHOLD ? (
+                            <span className="inline-flex items-center justify-end gap-1 text-[#4cc38a]">
+                              <TrendingUp
+                                size={COMPACT_ICON_SIZE_PX}
+                                strokeWidth={STANDARD_ICON_STROKE}
+                              />
+                              <span>{playerEntry.current_streak}</span>
+                            </span>
+                          ) : playerEntry.current_streak < ZERO_THRESHOLD ? (
+                            <span className="inline-flex items-center justify-end gap-1 text-[#e05a4f]">
+                              <TrendingDown
+                                size={COMPACT_ICON_SIZE_PX}
+                                strokeWidth={STANDARD_ICON_STROKE}
+                              />
+                              <span>{Math.abs(playerEntry.current_streak)}</span>
+                            </span>
+                          ) : (
+                            <span className="text-[#8a847a]">—</span>
+                          )}
+                        </td>
+                      </tr>
+                    )
+                  })}
+                </tbody>
+              </table>
+            </div>
+          ) : (
+            <div className="text-center py-12 text-sm text-[#8a847a]">
+              Aucun joueur classé pour le moment
             </div>
           )}
         </div>
