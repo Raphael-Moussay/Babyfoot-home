@@ -145,7 +145,6 @@ export default async function HomePage(): Promise<JSX.Element> {
   const sortedLatestSets: HomeMatchSet[] = [...(latestMatch?.match_sets ?? [])].sort(
     (setA: HomeMatchSet, setB: HomeMatchSet) => setA.set_index - setB.set_index
   )
-  const featuredSet: HomeMatchSet | undefined = sortedLatestSets[sortedLatestSets.length - 1]
   const didLatestTeamAWin: boolean = latestMatch
     ? latestMatch.team_a_score > latestMatch.team_b_score
     : false
@@ -302,19 +301,26 @@ export default async function HomePage(): Promise<JSX.Element> {
                       </span>
                     </div>
 
-                    {featuredSet && (
-                      <div className="flex items-center justify-between gap-2 pt-2 border-t border-[#efe9de]/[0.06]">
-                        <span className="text-xs font-mono text-[#8a847a]">
-                          Manche {featuredSet.set_index + RANK_ONE_BASED_OFFSET}
-                        </span>
-                        <ScoreBeads
-                          teamAGoals={featuredSet.team_a_goals}
-                          teamBGoals={featuredSet.team_b_goals}
-                          compact
-                        />
-                        <span className="text-xs font-mono tabular-score text-[#aaa398]">
-                          {featuredSet.team_a_goals}-{featuredSet.team_b_goals}
-                        </span>
+                    {sortedLatestSets.length > DEFAULT_EMPTY_COUNT && (
+                      <div className="pt-2 border-t border-[#efe9de]/[0.06] space-y-2">
+                        {sortedLatestSets.map((matchSet: HomeMatchSet) => (
+                          <div
+                            key={matchSet.set_index}
+                            className="flex items-center justify-between gap-2"
+                          >
+                            <span className="text-xs font-mono text-[#8a847a] w-16 shrink-0">
+                              Manche {matchSet.set_index + RANK_ONE_BASED_OFFSET}
+                            </span>
+                            <ScoreBeads
+                              teamAGoals={matchSet.team_a_goals}
+                              teamBGoals={matchSet.team_b_goals}
+                              compact
+                            />
+                            <span className="text-xs font-mono tabular-score text-[#aaa398] w-10 text-right shrink-0">
+                              {matchSet.team_a_goals}-{matchSet.team_b_goals}
+                            </span>
+                          </div>
+                        ))}
                       </div>
                     )}
 
